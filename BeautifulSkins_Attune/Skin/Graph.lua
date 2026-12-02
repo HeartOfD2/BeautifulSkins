@@ -91,6 +91,9 @@ local function StatusColor(s, T, key, tokenKey)
     return s[key] or T[s[tokenKey] or ""] or T.textDim
 end
 
+-- Attune's own edge colours for a step inside a dungeon or a raid (16001-44, Attune's step marker)
+local MARKER_EDGES = { dungeon = { 1, 0.5, 0.05, 0.8 }, raid = { 0.9, 0.15, 0.12, 0.8 } }
+
 local function PaintDeco(d, T)
     if not d.state then return end
     local s = Theme.Status(d.state)
@@ -101,7 +104,7 @@ local function PaintDeco(d, T)
     else
         d.tint:Hide()
     end
-    local edge = d.hot and T.accent or s.edge or T.border
+    local edge = d.hot and T.accent or MARKER_EDGES[d.marker or ""] or s.edge or T.border
     for i = 1, 4 do Paint(d.edges[i], edge) end
     local stripe = StatusColor(s, T, "stripe", "stripeKey")
     Paint(d.stripe, stripe)
@@ -245,6 +248,7 @@ local function StyleCard(step, node, parts)
         decos[node] = d
     end
     d.step, d.state, d.hot = step, state, node:IsMouseOver() and true or false
+    d.marker = A.StepMarker(step)
     local key = A.TypeKey(step)
     local kind = key == "end" and "end" or (step.HALFSIZE and "half" or "card")
 
@@ -274,7 +278,7 @@ local function StyleCard(step, node, parts)
     d.edgeSize = math.max(s.edgeSize or 1, kind == "end" and 2 or 1)
     SetTextColor(d.title, s.dim and "textDim" or "text")
     Geometry(d)
-    local look = ("%s %s %s"):format(state, tostring(d.hot), tostring(d.badge.kind))
+    local look = ("%s %s %s %s"):format(state, tostring(d.hot), tostring(d.badge.kind), tostring(d.marker))
     if d.look ~= look then
         d.look = look
         Refresh(d)
@@ -361,7 +365,7 @@ local function StyleOr(holder)
     o:Show()
 end
 
-local sideDeco
+local sideDecos = {}   -- Attune box -> our drawing (inside box, follow up box)
 
 local function PaintSide(b, T)
     Paint(b.fill, T.mode == "light" and { 0, 0, 0, 0.03 } or { 1, 1, 1, 0.025 })
@@ -374,13 +378,15 @@ local function SideGeometry(b)
     b.edges[3]:SetWidth(px); b.edges[4]:SetWidth(px)
 end
 
-local function StyleSideBox()
-    local box, title = A.SideBox()
-    if not box or not box:IsShown() then return end
+local function StyleBox(box, title)
+    local b = sideDecos[box]
+    if not box:IsShown() then
+        if b then b:Hide() end
+        return
+    end
     -- Attune repaints the box on every build; its own look stays invisible
     Skin.Backdrop(OWN, box, { 0, 0, 0, 0 }, { 0, 0, 0, 0 })
     if title then Skin.Alpha(OWN, title, 0) end
-    local b = sideDeco
     if not b or b:GetParent() ~= box then
         b = Skin.Mine(CreateFrame("Frame", nil, box))
         b.fill = b:CreateTexture(nil, "BACKGROUND")
@@ -397,7 +403,7 @@ local function StyleSideBox()
         b.title = Kit.Text(b, 10, "textDim")
         b.title:SetPoint("TOPLEFT", b, "TOPLEFT", G.sidePad, -7)
         Bind(b, PaintSide)
-        sideDeco = b
+        sideDecos[box] = b
     end
     b:ClearAllPoints()
     b:SetPoint("TOPLEFT", box, "TOPLEFT", 0, BOX_TITLE)
@@ -405,6 +411,10 @@ local function StyleSideBox()
     b.title:SetText(Skin.Upper(Skin.Plain(title and title:GetText() or "")))
     SideGeometry(b)
     b:Show()
+end
+
+local function StyleSideBoxes()
+    for _, b in ipairs(A.Boxes()) do StyleBox(b.box, b.title) end
 end
 
 -- Attune rewrites the counts of an open character trial straight on its cards, without a build of the chain.
@@ -673,7 +683,7 @@ local function Restack()
     for holder, o in pairs(orDecos) do
         if o:IsShown() and Above(o, holder) then moved = moved + 1 end
     end
-    if sideDeco and sideDeco:IsShown() then Above(sideDeco, sideDeco:GetParent()) end
+    for box, b in pairs(sideDecos) do if b:IsShown() then Above(b, box) end end
     StackHead()
     return moved
 end
@@ -759,8 +769,7 @@ local function OnSelect(id)
     for _, holder in ipairs(A.OrMarks()) do
         if holder:IsShown() then StyleOr(holder) elseif orDecos[holder] then orDecos[holder]:Hide() end
     end
-    if sideDeco and not (A.SideBox() and A.SideBox():IsShown()) then sideDeco:Hide() end
-    StyleSideBox()
+    StyleSideBoxes()
     StyleWorkInProgress()
     StyleHead(id ~= nil and tostring(id) or A.CurrentAttune())
     A.FitGraphContent()
@@ -788,7 +797,7 @@ local function RefreshChain()
     for holder, o in pairs(orDecos) do
         if holder:IsShown() then o.pill:Layout() end
     end
-    if sideDeco and sideDeco:IsShown() then SideGeometry(sideDeco) end
+    for _, b in pairs(sideDecos) do if b:IsShown() then SideGeometry(b) end end
 end
 
 function Skin.GraphRefresh()
@@ -806,7 +815,7 @@ end
 
 -- Frames and numbers the tests and the probe may look at.
 function Skin.GraphState()
-    return { decos = decos, orDecos = orDecos, side = sideDeco, head = H, stats = stats, restack = Restack }
+    return { decos = decos, orDecos = orDecos, side = sideDecos[A.SideBox() or false], boxes = sideDecos, head = H, stats = stats, restack = Restack }
 end
 
 -- Line colours are set on Attune's lines, not bound: recolour them on theme and status scheme changes.
@@ -838,7 +847,7 @@ ns.Modules.Register("graph", {
     Disable = function()
         for _, d in pairs(decos) do d:Hide() end
         for _, o in pairs(orDecos) do o:Hide() end
-        if sideDeco then sideDeco:Hide() end
+        for _, b in pairs(sideDecos) do b:Hide() end
         HideHead()
         Skin.Undo(OWN)
         A.SetGraphHeader(nil)

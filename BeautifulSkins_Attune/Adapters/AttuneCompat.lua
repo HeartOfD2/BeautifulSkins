@@ -14,7 +14,7 @@ local _, ns = ...
 local Compat = {}
 ns.AttuneCompat = Compat
 
-Compat.testedVersions = { "16001-32", "16001-34", "16001-35", "16001-37", "16001-39", "16001-43" }
+Compat.testedVersions = { "16001-32", "16001-34", "16001-35", "16001-37", "16001-39", "16001-43", "16001-46" }
 
 Compat.contract = {
     -- data and saved variables
@@ -59,6 +59,8 @@ Compat.contract = {
     { cap = "ReloadTree", kind = "function", name = "Attune_ReloadAttuneTree", when = "load" },
     { cap = "Categories", kind = "function", name = "Attune_GroupVisible", when = "load", nilable = true },
     { cap = "Categories", kind = "function", name = "Attune_ShortName", when = "load", nilable = true },
+    -- 16001-44: dungeon and raid steps (step.MARKER) get a tinted card (Attune_ShowStepMarker); missing = no tint
+    { cap = "Nodes", kind = "function", name = "Attune_StepMarker", when = "load", nilable = true },
     { cap = "IconView", kind = "function", name = "Attune_SetIconView", when = "load" },
     { cap = "IconView", kind = "global", name = "attunelocal_viewToggle", when = "lazy" },
     { cap = "IconView", kind = "global", name = "attunelocal_iconView", when = "lazy" },
@@ -112,6 +114,8 @@ Compat.contract = {
     { cap = "OrMarks", kind = "frame", name = "Attune_OrLabel_*", when = "window" },
     { cap = "SideBox", kind = "frame", name = "Attune_SideBox", when = "lazy" },
     { cap = "SideBox", kind = "frame", name = "Attune_SideBoxTitle", when = "lazy" },
+    { cap = "SideBox", kind = "frame", name = "Attune_FollowBox", when = "lazy" },        -- 16001-44
+    { cap = "SideBox", kind = "frame", name = "Attune_FollowBoxTitle", when = "lazy" },
     { cap = "Zoom", kind = "function", name = "Attune_ApplyGraphZoom", when = "load" },
     { cap = "Zoom", kind = "function", name = "Attune_CreateZoomSlider", when = "load" },
     { cap = "Zoom", kind = "function", name = "Attune_ReleaseZoomSlider", when = "load" },

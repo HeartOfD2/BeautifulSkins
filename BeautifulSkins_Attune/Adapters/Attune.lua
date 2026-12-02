@@ -643,6 +643,18 @@ function A.SideBox()
     return IsFrame(box) and box or nil, IsFrame(title) and title or nil
 end
 
+-- Every box Attune draws around chain cards: the inside box beside the end card and, from 16001-44, the follow up box
+-- below a dungeon chain. { { box = frame, title = font string or nil } }, only boxes that exist.
+local BOXES = { { "Attune_SideBox", "Attune_SideBoxTitle" }, { "Attune_FollowBox", "Attune_FollowBoxTitle" } }
+function A.Boxes()
+    local out = {}
+    for _, names in ipairs(BOXES) do
+        local box, title = _G[names[1]], _G[names[2]]
+        if IsFrame(box) then out[#out + 1] = { box = box, title = IsFrame(title) and title or nil } end
+    end
+    return out
+end
+
 -- Attune's dungeon art: a BACKGROUND texture with a numeric file id on the chain's outer scroll frame.
 function A.DungeonArt()
     local scroll = A.GraphScroll()
@@ -1178,22 +1190,24 @@ function A.ScrollGraphTo(offset)
     return true
 end
 
--- Half the width the open chain needs (chain units): widest card edge or the inside box, measured from the centre.
+-- Half the width the open chain needs (chain units): widest card edge or box, measured from the centre.
 function A.ChainExtent()
     local extent = 0
     for _, item in ipairs(A.ShownNodes()) do
         local x = A.NodePosition(item.node)
         if x then extent = math.max(extent, math.abs(x) + A.NodeWidth(item.step) / 2) end
     end
-    local box = A.SideBox()
-    if box and box:IsShown() then
-        local x = A.NodePosition(box)
-        if x then extent = math.max(extent, math.abs(x) + (box:GetWidth() or 0) / 2) end
+    for _, b in ipairs(A.Boxes()) do
+        local box = b.box
+        if box:IsShown() then
+            local x = A.NodePosition(box)
+            if x then extent = math.max(extent, math.abs(x) + (box:GetWidth() or 0) / 2) end
+        end
     end
     return extent
 end
 
--- Lowest card edge of the open chain or of the inside box (chain units below the chain's top). Attune's own chain
+-- Lowest card edge of the open chain or of its boxes (chain units below the chain's top). Attune's own chain
 -- height adds a spacer below the end card; fitting uses this instead.
 function A.ChainBottom()
     local bottom = 0
@@ -1201,10 +1215,12 @@ function A.ChainBottom()
         local _, y = A.NodePosition(item.node)
         if y then bottom = math.max(bottom, -y + (item.node:GetHeight() or A.GRAPH.nodeHeight)) end
     end
-    local box = A.SideBox()
-    if box and box:IsShown() then
-        local _, y = A.NodePosition(box)
-        if y then bottom = math.max(bottom, -y + (box:GetHeight() or 0)) end
+    for _, b in ipairs(A.Boxes()) do
+        local box = b.box
+        if box:IsShown() then
+            local _, y = A.NodePosition(box)
+            if y then bottom = math.max(bottom, -y + (box:GetHeight() or 0)) end
+        end
     end
     return bottom
 end
@@ -1309,6 +1325,22 @@ local NODE_COLORS = {
 
 local LINE_LAYERS = { [2] = "done", [1] = "ready", [0] = "locked" }
 
+-- From 16001-44 Attune_ShowStepMarker shifts the fill of a dungeon or raid step 15 % toward its marker colour
+-- (orange, red) after painting the state; the state colour is read back by undoing that shift.
+local MARKER_TINTS = { dungeon = { 1, 0.5, 0.05 }, raid = { 0.9, 0.15, 0.12 } }
+local MARKER_MIX = 0.15
+
+-- "dungeon", "raid" or nil: where the step happens (16001-44 and later)
+function A.StepMarker(step)
+    if type(step) ~= "table" then return nil end
+    local fn = _G.Attune_StepMarker
+    if type(fn) == "function" then
+        local ok, marker = pcall(fn, step)
+        if ok and MARKER_TINTS[marker] then return marker end
+    end
+    return MARKER_TINTS[step.MARKER] and step.MARKER or nil
+end
+
 local function Near(a, b)
     return type(a) == "number" and math.abs(a - b) <= TOLERANCE
 end
@@ -1338,12 +1370,16 @@ function A.NodeState(node, step)
         return "unknown"
     end
     if type(a) == "number" and a < 0.01 then return "spacer" end
-    local state
-    for _, entry in ipairs(NODE_COLORS) do
-        if Near(r, entry[2]) and Near(g, entry[3]) and Near(b, entry[4]) then
-            state = entry[1]
-            break
+    local function Match(cr, cg, cb)
+        for _, entry in ipairs(NODE_COLORS) do
+            if Near(cr, entry[2]) and Near(cg, entry[3]) and Near(cb, entry[4]) then return entry[1] end
         end
+    end
+    local state = Match(r, g, b)
+    local tint = not state and MARKER_TINTS[A.StepMarker(step)]
+    if tint then
+        local keep = 1 - MARKER_MIX
+        state = Match((r - tint[1] * MARKER_MIX) / keep, (g - tint[2] * MARKER_MIX) / keep, (b - tint[3] * MARKER_MIX) / keep)
     end
     if not state then
         NoteUnknown("card", ("%.3f %.3f %.3f %.2f"):format(r, g, b, a or 1))

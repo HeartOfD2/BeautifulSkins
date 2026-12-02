@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.2.23 (2026-12-02)
+
+- RestedXP arrow: dead or a ghost, it points to your corpse (along ShortestPathForever's route when it leads, else
+  straight) instead of the guide's step.
+- RestedXP arrow: when your own journey ends (you arrive, or clear it), the route to the guide's step is planned again
+  at once instead of staying empty until you press the switch button.
+- Fixed: RestedXP route pins on the world map are found when ShortestPathForever adds its map layer late.
+- Fixed: the screen pin of a journey keeps its colour when ShortestPathForever shows it again.
+- Fixed: a GearQuest hunt is recognised as ours even when another addon changes the journey at the same moment.
+- Fixed: an OpenMap button added since the last change goes to the end of the bar instead of the front.
+- Works with Attune 16001-46. Dungeon and raid steps, which Attune now tints orange and red, keep their state colour
+  instead of falling back to the neutral look, and show Attune's orange or red edge. The new "Follow up" box under
+  dungeon chains gets the same frame as the "Inside the dungeon" box.
+
 ## 0.2.22 (2026-11-24)
 
 - RestedXP guide window: "Hide in instances" is now off by default, so the window stays visible in dungeons and

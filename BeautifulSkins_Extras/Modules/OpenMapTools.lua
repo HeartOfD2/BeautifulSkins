@@ -7,7 +7,7 @@
 --              journey runs).
 --   Quill off: drawing ends at once (on the map, on a pin, on a dungeon's map), your drawings stay hidden, their
 --              buttons leave the map. Drawing for "Report a problem" stays: that is another tool.
--- Hook points (OpenMap v0.8.12, checked by tools/openmap_contract.py): mod.SetPinMode, mod:TogglePins, mod:ToggleSketch (post-hooks),
+-- Hook points (OpenMap v0.8.13, checked by tools/openmap_contract.py): mod.SetPinMode, mod:TogglePins, mod:ToggleSketch (post-hooks),
 -- mod.db.favorites / pinsHidden / pinsShared / sketchShown, mod.SetPinsHidden, mod.RefreshSketch, mod:RefreshPanel.
 -- One exception to "post-hooks only" (07.11.2026, for the user's wish that Ctrl-click does nothing): mod.DropWaypoint (Ctrl-click and the pin mode's
 -- click, WorldMap.lua DropAtCursor) gets a wrapper that stops it while pins are off. A post-hook comes too late: OpenMap
@@ -77,8 +77,9 @@ local function RememberOrder(saved, favs)
     end
     for i, id in ipairs(favs) do
         if not IndexOf(order, id) then
+            -- after the one before it; at the start only when it is first, else (its neighbour unknown) at the end
             local before = i > 1 and IndexOf(order, favs[i - 1])
-            table.insert(order, before and before + 1 or 1, id)
+            table.insert(order, before and before + 1 or (i == 1 and 1 or #order + 1), id)
         end
     end
 end

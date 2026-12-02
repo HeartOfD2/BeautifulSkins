@@ -87,6 +87,22 @@ function Targets.OtherGoal()
 end
 
 local RefreshButtons -- defined below the buttons
+local GoGuide -- defined below the actions
+local resumePending = false
+
+-- The player's own journey is over (arrived, or cleared) and the guide's journey is not running: SPF plans RestedXP's
+-- step only when RXP's next update brings a step it has not planned yet (Core/RestedXP.lua Sync compares the step with
+-- the one it planned last, and skips it while an own journey runs). A step that stays the same, or an RXP that has no
+-- update for a while, leaves the arrow aiming at the step with no route. The same plan the switch button makes.
+local function ResumeGuide()
+    resumePending = false
+    local api = Api()
+    if not (api and ns.db and ns.db.nav and ns.db.nav.showArrow ~= false and ns.db.nav.source ~= "RXP") then return end
+    if InCombatLockdown() or UnitIsDeadOrGhost("player") then return end
+    if running ~= nil or GuideRunning(api) or Try(api.Active) then return end -- something leads already
+    if not ns.GuideGoal() then return end
+    GoGuide()
+end
 
 -- SPF tells us once per burst; by then SPF has written or cleared its kept journey. changes (SPF's API.Subscribe):
 -- started/changed/ended when the destination moved, stop/active otherwise.
@@ -94,8 +110,12 @@ local function OnChanges(changes)
     local api = Api()
     if not api then return end
     if huntStarting then
-        huntStarting = false
-        gqOwned = Try(api.CurrentStop, OWN) ~= nil
+        -- only the burst that carries our journey ends the start (another addon's change may come first)
+        local owned = Try(api.CurrentStop, OWN) ~= nil
+        if owned or (type(changes) == "table" and (changes.started or changes.changed or changes.ended)) then
+            huntStarting = false
+            gqOwned = owned
+        end
     elseif type(changes) == "table" and (changes.started or changes.changed or changes.ended) then
         gqOwned = false
     end
@@ -109,8 +129,13 @@ local function OnChanges(changes)
             last = own
         end
     else
-        if running == "other" then last = nil end -- arrived or cleared: nothing to go back to
+        local wasOther = running == "other"
+        if wasOther then last = nil end -- arrived or cleared: nothing to go back to
         running = nil
+        if wasOther and not resumePending then
+            resumePending = true
+            C_Timer.After(0.5, function() ns.Try(ResumeGuide) end)
+        end
     end
     RefreshButtons()
     if ns.Arrow then ns.RefreshAll() end
@@ -187,7 +212,7 @@ local function Navigate(owner, stop, hunt)
     if same and not leading then Lead(api, owner) end
 end
 
-local function GoGuide()
+function GoGuide()
     local goal = ns.GuideGoal()
     if not goal then
         ns.Say(L["RestedXP has no target right now."])

@@ -260,4 +260,5 @@ ns.locales.deDE = {
     ["Window width"] = "Fensterbreite",
     ["Yards"] = "Yards",
     ["Zeppelin"] = "Zeppelin",
+    ["Your corpse"] = "Deine Leiche",
 }

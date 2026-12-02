@@ -279,12 +279,52 @@ end
 
 local targetCache = { time = -1 }
 
+-- Dead or a ghost: the way back to the body. The corpse is read on the map the player is on and then on its parents (a
+-- body in the next zone still shows), as SPF's own corpse run does. SPF's bend leads while it guides the run, else the
+-- arrow points straight at the corpse. Nothing while the client has no corpse position (dead, not yet released).
+local corpseGoal
+local function CorpseTarget()
+    local get = C_DeathInfo and C_DeathInfo.GetCorpseMapPosition
+    local uiMap = C_Map and C_Map.GetBestMapForUnit and Try(C_Map.GetBestMapForUnit, "player")
+    local goal
+    local guard = 0
+    while get and IsNum(uiMap) and guard < 6 do
+        guard = guard + 1
+        local x, y = PosXY(Try(get, uiMap))
+        if x then
+            local c = corpseGoal
+            if c and c.mapID == uiMap and c.mx == x and c.my == y then
+                goal = c
+            else
+                goal = ns.MakeGoal(uiMap, x, y, L["Your corpse"])
+                corpseGoal = goal
+            end
+            break
+        end
+        local info = C_Map.GetMapInfo(uiMap)
+        local parent = info and ns.CanAccess(info) and info.parentMapID
+        uiMap = IsNum(parent) and parent ~= 0 and parent or nil
+    end
+    if not goal then return end
+    local tracking = C_SuperTrack and C_SuperTrack.IsSuperTrackingUserWaypoint
+    if tracking and Try(tracking) then
+        local _, _, _, cont, wx, wy = SPF.Bend(true)
+        if cont then return { source = "SPF", cont = cont, x = wx, y = wy, goal = goal } end
+    end
+    return { source = "JOURNEY", cont = goal.cont, x = goal.x, y = goal.y, goal = goal }
+end
+
 -- Returns { source = "SPF"|"RXP", cont, x, y, goal = <RXP step target or nil> } or nil.
 -- Cached for the current frame; callers may run at 20 Hz.
 function ns.Target()
     local now = GetTime()
     if targetCache.time == now then return targetCache.value end
     local value
+    if UnitIsDeadOrGhost("player") then
+        value = CorpseTarget()
+        targetCache.time, targetCache.value = now, value
+        return value
+    end
     local goal = RXPGoal()
     if ns.NavSource() == "SPF" then
         local cont, x, y, guide = SPFWaypoint()

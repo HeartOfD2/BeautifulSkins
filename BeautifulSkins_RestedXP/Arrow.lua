@@ -415,7 +415,6 @@ local function Update()
     if nav.showArrow == false then current.kind = "OFF"; return false end
     if nav.hideCombat and InCombatLockdown() then current.kind = "COMBAT"; return false end
     if ns.InInstance() then current.kind = "INSTANCE"; return false end
-
     local t = ns.Target()
     local px, py, inst = ns.PlayerPos()
     if not (t and px) then
@@ -679,6 +678,16 @@ function RXPArrow.Sync()
     rxpSynced = true
     return true
 end
+
+-- Death, release, resurrection: the target changes (corpse or guide step), look again at once.
+local lifeWatch = CreateFrame("Frame")
+for _, event in ipairs({ "PLAYER_DEAD", "PLAYER_ALIVE", "PLAYER_UNGHOST", "PLAYER_ENTERING_WORLD" }) do
+    lifeWatch:RegisterEvent(event)
+end
+lifeWatch:SetScript("OnEvent", function()
+    if not ns.db then return end
+    ns.RefreshAll()
+end)
 
 -- "Reset to defaults" (before our SavedVariables are wiped): RXP's values back; the next refresh syncs with the reset option.
 function RXPArrow.Restore()

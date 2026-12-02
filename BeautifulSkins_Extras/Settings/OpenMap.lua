@@ -111,7 +111,12 @@ local function Opt(opts, key, extra)
         row.set = function(r, g, b) Set(r, g, b) end
     elseif o.type == "execute" and type(o.func) == "function" then
         row.type = "button"
-        local function Run() o.func(info) Notify() end
+        local function Run()
+            -- OpenMap's action: an error in it must not end our click handler before the page is told
+            local ok, err = pcall(o.func, info)
+            if not ok then geterrorhandler()(err) end
+            Notify()
+        end
         row.onClick = function()
             local confirm = o.confirm
             if type(confirm) == "function" then

@@ -873,9 +873,12 @@ local function FindLayer()
     if type(map) ~= "table" or type(map.GetCanvas) ~= "function" then return nil end
     local canvas = map:GetCanvas()
     if type(canvas) ~= "table" then return nil end
+    -- a new SPF layer may also come below a host that is already there (same number of canvas children): walk again
+    -- now and then while none is found
     local count = select("#", canvas:GetChildren())
-    if count ~= S.canvasChildren then
-        S.canvasChildren = count
+    local now = type(GetTime) == "function" and GetTime() or 0
+    if count ~= S.canvasChildren or now - (S.layerWalkAt or 0) > 5 then
+        S.canvasChildren, S.layerWalkAt = count, now
         S.layerWalks = S.layerWalks + 1
         wipe(candidates)
         for _, host in ipairs({ canvas:GetChildren() }) do AddCandidates(host) end
@@ -1132,11 +1135,17 @@ end
 
 -- SPF makes its compass (UI/Compass.lua RefreshCompass) and its screen pin (UI/DestinationPin.lua) only for a journey and
 -- with their settings on: looked for twice a second while SPF guides, until both are there, each one styled as it comes.
+-- SPF may give the screen pin a new texture later: the pin is marked again whenever it shows.
 local JOURNEY_LOOK = 0.5
 local seenCompass, seenScreenPin = false, false
+local pinHooked = false
 
 ns.SPF.LookWhileGuiding(JOURNEY_LOOK, function()
     local compass, screenPin = CompassFrame() ~= nil, type(_G[SCREEN_PIN_NAME]) == "table"
+    if screenPin and not pinHooked and type(_G[SCREEN_PIN_NAME].HookScript) == "function" then
+        pinHooked = true
+        _G[SCREEN_PIN_NAME]:HookScript("OnShow", function() pcall(MarkScreenPin) end)
+    end
     if compass ~= seenCompass or screenPin ~= seenScreenPin then
         seenCompass, seenScreenPin = compass, screenPin
         Apply()
