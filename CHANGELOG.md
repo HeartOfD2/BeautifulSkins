@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.2.24 (2026-12-08)
+
+- RestedXP: the "Active Party Steps" window (your group's steps) and the Leveling Report have the skin look: tabs
+  with the player names, step cards with a badge, footer and size grip.
+- RestedXP: the party window docks on the guide window like the item and target boxes, right of it by default and
+  moving with it. Drag it along an edge or to another edge; drop it away from the window and it moves freely (the
+  option "Dock group steps to the window" turns off), drop it next to an edge and it docks again. It never takes the
+  top edge (the step list sits there) or the edge of the boxes, and it switches sides when the screen has no room.
+- RestedXP: "Hide in combat" and "Hide in instances" of the guide window are set back to off once (both are off by
+  default; older versions had saved "Hide in instances" as on). Switch them on again if you want them.
+- Options in EllesmereUI: the RestedXP module is called "RestedXP" (was "Guide window"), and the page "General" under
+  General is now "Language & integration". Fixed: that page showed the RestedXP options instead of its own.
+
 ## 0.2.23 (2026-12-02)
 
 - RestedXP arrow: dead or a ghost, it points to your corpse (along ShortestPathForever's route when it leads, else

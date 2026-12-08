@@ -20,6 +20,8 @@ ns.DEFAULTS = {
         upcoming = 3, stepNumbers = true, progress = true,
         lockBoxes = true,
         boxEdge = "AUTO", boxAlong = 0, -- window edge of the step boxes (AUTO|BOTTOM|TOP|LEFT|RIGHT) and the distance along it
+        dockParty = true, -- RestedXP's group steps window sits on an edge of the guide window
+        partyEdge = "RIGHT", partyAlong = 0, -- its edge (BOTTOM|LEFT|RIGHT) and the distance from the top (left end on TOP/BOTTOM)
         hideCombat = false, hideInstance = false, blockV2 = true, animations = "SUBTLE",
         font = "EUI", -- "EUI" = the font of the EllesmereUI skin, "GAME" = the game's own font (Fonts page)
         sizeTitle = 16, sizeGoal = 15, sizeRow = 14, -- title (12-20), goals of the current step (11-20), upcoming rows (11-16)
@@ -272,6 +274,11 @@ local function Ready()
         end
     end
     MergeDefaults(db, ns.DEFAULTS)
+    -- once: hiding the guide in combat or in instances is off by default (older versions saved hideInstance = true)
+    if not db.hideDefaultsReset then
+        db.guide.hideCombat, db.guide.hideInstance = false, false
+        db.hideDefaultsReset = true
+    end
     _G[DB_NAME] = db
     ns.db = db
     frame:UnregisterEvent("ADDON_LOADED")

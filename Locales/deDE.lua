@@ -72,6 +72,7 @@ ns.locales.deDE = {
     ["GearQuest Forever is not loaded."] = "GearQuest Forever ist nicht geladen.",
     ["GearQuest, SkillUp, Whisper, Waypoint"] = "GearQuest, SkillUp, Whisper, Waypoint",
     ["General"] = "Allgemein",
+    ["Language & integration"] = "Sprache & Integration",
     ["good"] = "gut",
     ["Graphite"] = "Graphit",
     ["Header area"] = "Kopfbereich",

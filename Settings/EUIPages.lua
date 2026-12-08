@@ -27,7 +27,6 @@ local function Host(parent, y, height)
     return host
 end
 
-local byName = {}    -- localized page name (what EUI hands back) -> page
 local liveTexts = {} -- computed texts on built pages: { fs, get }; EUI caches pages, so they are re-read on restore
 
 ---------------------------------------------------------------------------
@@ -194,7 +193,9 @@ end
 ---------------------------------------------------------------------------
 
 local function Module(module)
-    local names = {}
+    -- localized page name (what EUI hands back) -> page, per module: two modules may have a page of the same name
+    -- (a shared table let the last module's page replace the other one, e.g. both "General")
+    local names, byName = {}, {}
     for i, page in ipairs(module.pages) do
         names[i] = page.label
         byName[page.label] = page
@@ -251,5 +252,7 @@ local function Register()
         }
     end
 end
+
+ns.EUIModule = Module -- the offline tests build modules with it
 
 ns.OnReady(Register)

@@ -1329,17 +1329,32 @@ local function BoxEdge(f, c)
     return "BOTTOM"
 end
 
+-- The docking helpers below serve the step boxes (opts == nil) and the group window of PartySkin.lua. opts:
+--   gap     distance from the window (default BOX_GAP)
+--   tab     height of a strip that sticks out above the frame (the group window's tabs): it counts as part of the
+--           frame's length on the left/right edges and needs room under the window on the bottom edge
+--   fromTop true: the distance on the left/right edge is measured from the top whatever guide.growth says
+--   c       the colours/flags of a skin run (default: the guide skin's latest)
+--   skip    edges a drop never picks ({ TOP = true }: RXP's step list sits above the window)
+-- DropSpot also returns how far the frame's own side is from the picked edge (window units).
+local function FromTop(c, opts)
+    if opts and opts.fromTop ~= nil then return opts.fromTop end
+    return not c.growUp
+end
+
 -- anchor of `frame` on the window edge: frame corner, window corner, x, y (in the frame's own units)
-local function EdgeAnchor(frame, f, c, edge, along)
+local function EdgeAnchor(frame, f, c, edge, along, opts)
+    local gap, tab = opts and opts.gap or BOX_GAP, opts and opts.tab or 0
+    local fromTop = FromTop(c, opts)
     local a = along * f:GetEffectiveScale() / frame:GetEffectiveScale()
-    if edge == "BOTTOM" then return "TOPLEFT", "BOTTOMLEFT", a, -BOX_GAP end
-    if edge == "TOP" then return "BOTTOMLEFT", "TOPLEFT", a, BOX_GAP end
+    if edge == "BOTTOM" then return "TOPLEFT", "BOTTOMLEFT", a, -(gap + tab) end
+    if edge == "TOP" then return "BOTTOMLEFT", "TOPLEFT", a, gap end
     if edge == "RIGHT" then
-        if c.growUp then return "BOTTOMLEFT", "BOTTOMRIGHT", BOX_GAP, a end
-        return "TOPLEFT", "TOPRIGHT", BOX_GAP, -a
+        if not fromTop then return "BOTTOMLEFT", "BOTTOMRIGHT", gap, a end
+        return "TOPLEFT", "TOPRIGHT", gap, -(a + tab)
     end
-    if c.growUp then return "BOTTOMRIGHT", "BOTTOMLEFT", -BOX_GAP, a end
-    return "TOPRIGHT", "TOPLEFT", -BOX_GAP, -a
+    if not fromTop then return "BOTTOMRIGHT", "BOTTOMLEFT", -gap, a end
+    return "TOPRIGHT", "TOPLEFT", -gap, -(a + tab)
 end
 
 -- the second box sits right behind the first one, away from the window
@@ -1350,10 +1365,11 @@ local function StackAnchor(edge)
     return "TOPRIGHT", "TOPLEFT", -BOX_GAP, 0
 end
 
-local function ClampAlong(f, frame, edge, along)
+local function ClampAlong(f, frame, edge, along, opts)
     local horizontal = edge == "TOP" or edge == "BOTTOM"
     local win = horizontal and f:GetWidth() or f:GetHeight()
-    local box = (horizontal and frame:GetWidth() or frame:GetHeight()) * frame:GetEffectiveScale() / f:GetEffectiveScale()
+    local length = horizontal and frame:GetWidth() or frame:GetHeight() + (opts and opts.tab or 0)
+    local box = length * frame:GetEffectiveScale() / f:GetEffectiveScale()
     return math.max(0, math.min(along, math.max(0, win - box)))
 end
 
@@ -1388,38 +1404,46 @@ end
 -- along the edge it was left. Only the first box counts; the second one follows it.
 -- Nearest window edge for a dragged box and the (clamped) distance along it, in window units. The distance to an
 -- edge is measured to the edge segment itself, so a box beside a corner picks the edge it really is closest to.
-local function DropSpot(frame)
-    local f, c = _G.RXPFrame, cur
+local function DropSpot(frame, opts)
+    local f, c = _G.RXPFrame, opts and opts.c or cur
     if not (f and c) then return end
+    local tab = opts and opts.tab or 0
     local wl, wr, wb, wt = f:GetLeft(), f:GetRight(), f:GetBottom(), f:GetTop()
     local bl, bb, bt = frame:GetLeft(), frame:GetBottom(), frame:GetTop()
     local cx = frame:GetCenter()
     if not (wl and wr and wb and wt and bl and bb and bt and cx) then return end
     if not (ns.CanAccess(wl) and ns.CanAccess(bl) and ns.CanAccess(cx)) then return end
+    local br = frame:GetRight() or bl
     local fs, bs = f:GetEffectiveScale(), frame:GetEffectiveScale()
     wl, wr, wb, wt = wl * fs, wr * fs, wb * fs, wt * fs
+    bt = bt + tab -- the strip above the frame belongs to the box
     local cy = (bb + bt) / 2 * bs
-    cx, bl, bb, bt = cx * bs, bl * bs, bb * bs, bt * bs
+    cx, bl, br, bb, bt = cx * bs, bl * bs, br * bs, bb * bs, bt * bs
     local function gap(lo, hi, v) return math.max(lo - v, 0, v - hi) end
     local function dist(dx, dy) return math.sqrt(dx * dx + dy * dy) end
-    local best, distance = "BOTTOM", dist(gap(wl, wr, cx), cy - wb)
-    local others = {
+    local skip = opts and opts.skip or {}
+    local best, distance
+    local candidates = {
+        { "BOTTOM", dist(gap(wl, wr, cx), cy - wb) },
         { "TOP", dist(gap(wl, wr, cx), cy - wt) },
         { "LEFT", dist(cx - wl, gap(wb, wt, cy)) },
         { "RIGHT", dist(cx - wr, gap(wb, wt, cy)) },
     }
-    for _, o in ipairs(others) do
-        if o[2] < distance then best, distance = o[1], o[2] end
+    for _, o in ipairs(candidates) do
+        if not skip[o[1]] and (not distance or o[2] < distance) then best, distance = o[1], o[2] end
     end
+    if not best then return end
+    -- the gap between the box and the window (0 = touching or overlapping), for callers that dock only when it is near
+    local near = dist(math.max(0, wl - br, bl - wr), math.max(0, wb - bt, bb - wt))
     local along
     if best == "TOP" or best == "BOTTOM" then
         along = bl - wl
-    elseif c.growUp then
+    elseif not FromTop(c, opts) then
         along = bb - wb
     else
         along = wt - bt
     end
-    return best, ClampAlong(f, frame, best, along / fs)
+    return best, ClampAlong(f, frame, best, along / fs, opts), near / fs
 end
 
 local function DropBox(frame)
@@ -1478,20 +1502,25 @@ local function PlaceLine(tex, edge, along, len, thick, growUp, f)
     end
 end
 
-local function UpdateEdgeLine(frame)
-    local f, c = _G.RXPFrame, cur
-    local edge, along = DropSpot(frame)
+local function UpdateEdgeLine(frame, opts)
+    local f, c = _G.RXPFrame, opts and opts.c or cur
+    local edge, along = DropSpot(frame, opts)
     local full, span = EdgeLines()
     if not (f and c and edge and full and span) then return end
     local horizontal = edge == "TOP" or edge == "BOTTOM"
     local ratio = frame:GetEffectiveScale() / f:GetEffectiveScale()
-    local len = (horizontal and frame:GetWidth() or frame:GetHeight()) * ratio
+    local len = (horizontal and frame:GetWidth() or frame:GetHeight() + (opts and opts.tab or 0)) * ratio
     local winLen = horizontal and f:GetWidth() or f:GetHeight()
     full:SetColorTexture(c.ar, c.ag, c.ab, 0.35)
     span:SetColorTexture(c.ar, c.ag, c.ab, 1)
-    PlaceLine(full, edge, 0, winLen, 1, c.growUp, f)
-    PlaceLine(span, edge, along, len, 3, c.growUp, f)
+    local growUp = not FromTop(c, opts)
+    PlaceLine(full, edge, 0, winLen, 1, growUp, f)
+    PlaceLine(span, edge, along, len, 3, growUp, f)
     S.edgeHost:Show()
+end
+
+local function HideEdgeLine()
+    if S.edgeHost then S.edgeHost:Hide() end
 end
 
 local function BoxDragStart(frame)
@@ -1506,7 +1535,7 @@ end
 local function BoxDragStop()
     S.boxDragging = false
     if S.edgeDriver then S.edgeDriver:SetScript("OnUpdate", nil) end
-    if S.edgeHost then S.edgeHost:Hide() end
+    HideEdgeLine()
 end
 
 local function FreeBox(frame)
@@ -1978,6 +2007,22 @@ end
 ns.GuideSkin = { state = S, Request = Request, UpdateVisibility = UpdateVisibility, ResetPosition = ResetPosition,
     RefreshList = RefreshList, OnWheel = OnWheel }
 
+-- The edge the step boxes sit on while they are pinned to the window (nil when they are not): the group window keeps off it.
+local function BoxesEdge()
+    local g, f = ns.db and ns.db.guide, _G.RXPFrame
+    if not (g and f and g.lockBoxes) then return nil end
+    return BoxEdge(f, { boxEdge = g.boxEdge })
+end
+
+-- What PartySkin.lua shares with this file: the same flat boxes, colours and fonts, and the docking of a frame to the
+-- window's edges (the step boxes use the same functions).
+ns.GuideSkin.Kit = {
+    Data = Data, Box = Box, PaintBox = PaintBox, Context = Context, Wanted = Wanted, Strip = Strip,
+    WHITE = WHITE, BOX_GAP = BOX_GAP, STEP_TINT = STEP_TINT, STEP_TINT_NEUTRAL = STEP_TINT_NEUTRAL,
+    EdgeAnchor = EdgeAnchor, ClampAlong = ClampAlong, DropSpot = DropSpot, UpdateEdgeLine = UpdateEdgeLine,
+    HideEdgeLine = HideEdgeLine, BoxesEdge = BoxesEdge,
+}
+
 ns.OnLoaded(function()
     -- The width used to default to 320 and was applied on every start. It is now only applied when the user sets it
     -- (0 = keep RXP's width), so a stored 320 from the old default is reset once.
@@ -2036,10 +2081,11 @@ end
 -- Options that /brxp guide set can change (debug path next to the option pages): bool, int or an enum.
 local OPTIONS = {
     upcoming = { min = 0, max = 5 },
-    stepNumbers = "bool", progress = "bool", header = "bool", lockBoxes = "bool",
+    stepNumbers = "bool", progress = "bool", header = "bool", lockBoxes = "bool", dockParty = "bool",
     hideCombat = "bool", hideInstance = "bool", blockV2 = "bool",
     animations = { off = "OFF", subtle = "SUBTLE" },
     boxEdge = { auto = "AUTO", bottom = "BOTTOM", top = "TOP", left = "LEFT", right = "RIGHT" },
+    partyEdge = { bottom = "BOTTOM", left = "LEFT", right = "RIGHT" }, -- not top: RXP's step list sits there
     growth = { up = "UP", down = "DOWN" }, -- which way the window grows when its list gets taller
     border = { none = "NONE", thin = "THIN" },
     background = "color", -- hex like 161618 or 0f172a; off = back to the accent-tinted colour
@@ -2126,6 +2172,7 @@ function ns.GuideCommand(arg)
         tostring(g.upcoming), S.listRows, S.listShift, tostring(g.animations),
         tostring(S.hidden), tostring(g.hideCombat), tostring(g.hideInstance), S.boxes, item and "yes" or "no",
         target and "yes" or "no", tostring(S.boxHooks.item), tostring(S.boxHooks.target), tostring(g.lockBoxes)))
+    if ns.PartySkin then ns.Say(ns.PartySkin.Describe()) end
     -- where RXP's active step frames are (a step that "vanishes": hidden, collapsed, transparent or off-screen?)
     local csf = f and f.CurrentStepFrame
     if csf then

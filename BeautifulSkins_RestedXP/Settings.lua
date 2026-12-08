@@ -171,6 +171,9 @@ local function GeneralRows()
             order = { "AUTO", "BOTTOM", "TOP", "LEFT", "RIGHT" },
             tip = "Which edge of the window the item and target boxes sit on. Automatic uses the bottom edge unless there is no room under the window.",
         }),
+        Row("guide", "dockParty", "toggle", "Dock group steps to the window", {
+            tip = "Keeps RestedXP's group steps window on the edge of the guide window, to the right of it by default, and moves it along with the guide window. Drag it along the edge or to another edge. Dropped away from the window it moves freely (this option turns off); dropped next to an edge it docks again (on).",
+        }),
 
         Header("BEHAVIOR"),
         Row("guide", "hideCombat", "toggle", "Hide in combat"),
@@ -408,7 +411,7 @@ end
 function ns.OptionModules()
     return {
         {
-            key = "RXPGuide", title = L["Guide window"],
+            key = "RXPGuide", title = L["RestedXP"],
             desc = L["RestedXP Guides in the skin look: window, steps and colors."],
             pages = {
                 { key = "rxp.general", label = L["General"], rows = GeneralRows },

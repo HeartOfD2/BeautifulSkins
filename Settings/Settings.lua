@@ -170,7 +170,7 @@ local function HostModule()
     return { key = "General", title = L["General"], desc = L["Look, language, packs and information."], pages = {
         { key = "appearance", label = L["Appearance"], rows = Settings.AppearanceRows },
         { key = "themeeditor", label = L["Theme editor"], rows = Settings.ThemeEditorRows },
-        { key = "general", label = L["General"], rows = GeneralRows },
+        { key = "general", label = L["Language & integration"], rows = GeneralRows },
         { key = "info", label = L["Info"], rows = InfoRows },
     } }
 end
