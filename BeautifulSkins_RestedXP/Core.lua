@@ -325,12 +325,14 @@ SlashCmdList["BEAUTIFULRESTEDXP"] = function(msg)
         ns.SetArrowLocked(cmd == "lock")
     elseif cmd == "guide" then
         ns.GuideCommand(arg)
+    elseif cmd == "place" then
+        if ns.Placement then ns.Placement.Toggle() end
     elseif cmd == "spf" then
         ns.SPFSkinDebug()
     elseif cmd == "target" then
         ns.TargetCommand(arg)
     else
-        ns.Say(L["Usage: /brxp [probe|nav|lock|unlock|guide|spf|target [guide]]"])
+        ns.Say(L["Usage: /brxp [probe|nav|lock|unlock|guide|place|spf|target [guide]]"])
     end
 end
 

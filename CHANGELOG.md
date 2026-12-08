@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.25 (2026-12-08)
+
+- RestedXP: placement mode (`/brxp place`, or "Place windows" on the RestedXP › General page): placeholders for the item and
+  target boxes and the party steps window, so you can dock them without a group or a quest. RestedXP's "Lock Frames" is
+  lifted while it runs and given back afterwards. Ends on Done, ESC or when combat starts.
+- RestedXP: on the left and right edges of the guide window the party window and the step boxes can sit anywhere on the screen's
+  height (beside the step list or below the window), and both may share the same side.
+- RestedXP: a party window left free in placement mode goes to that place, also when you are not in a group yet.
+
 ## 0.2.24 (2026-12-08)
 
 - RestedXP: the "Active Party Steps" window (your group's steps) and the Leveling Report have the skin look: tabs

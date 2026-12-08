@@ -171,6 +171,8 @@ local function GeneralRows()
             order = { "AUTO", "BOTTOM", "TOP", "LEFT", "RIGHT" },
             tip = "Which edge of the window the item and target boxes sit on. Automatic uses the bottom edge unless there is no room under the window.",
         }),
+        { type = "button", text = L["Place windows"], onClick = function() if ns.Placement then ns.Placement.Toggle() end end,
+            tip = L["Shows placeholders for the item and target boxes and the group steps window, so you can dock them without a group or a quest (/brxp place). RestedXP's \"Lock Frames\" is lifted while it runs."] },
         Row("guide", "dockParty", "toggle", "Dock group steps to the window", {
             tip = "Keeps RestedXP's group steps window on the edge of the guide window, to the right of it by default, and moves it along with the guide window. Drag it along the edge or to another edge. Dropped away from the window it moves freely (this option turns off); dropped next to an edge it docks again (on).",
         }),

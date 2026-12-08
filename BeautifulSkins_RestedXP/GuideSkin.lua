@@ -1365,12 +1365,50 @@ local function StackAnchor(edge)
     return "TOPRIGHT", "TOPLEFT", -BOX_GAP, 0
 end
 
+-- The distance along an edge, kept in range: on the top and bottom edges within the window's width; on the left and
+-- right edges anywhere on the screen's height (beside the window or above/below it), within the window's height when
+-- the screen is not readable.
 local function ClampAlong(f, frame, edge, along, opts)
     local horizontal = edge == "TOP" or edge == "BOTTOM"
     local win = horizontal and f:GetWidth() or f:GetHeight()
     local length = horizontal and frame:GetWidth() or frame:GetHeight() + (opts and opts.tab or 0)
     local box = length * frame:GetEffectiveScale() / f:GetEffectiveScale()
+    if not horizontal then
+        local wt, wb = f:GetTop(), f:GetBottom()
+        local st, sb = UIParent:GetTop(), UIParent:GetBottom() or 0
+        if wt and wb and st and ns.CanAccess(wt) and ns.CanAccess(wb) and ns.CanAccess(st) then
+            local k = UIParent:GetEffectiveScale() / f:GetEffectiveScale() -- screen units to window units
+            st, sb = st * k, sb * k
+            local c = opts and opts.c or cur or {}
+            local lo, hi
+            if FromTop(c, opts) then -- distance from the window's top down to the box's top
+                lo, hi = wt - st, wt - sb - box
+            else -- distance from the window's bottom up to the box's bottom
+                lo, hi = sb - wb, st - wb - box
+            end
+            if hi < lo then hi = lo end
+            return math.max(lo, math.min(along, hi))
+        end
+    end
     return math.max(0, math.min(along, math.max(0, win - box)))
+end
+
+-- Puts any frame where a step box sits (guide.boxEdge / guide.boxAlong of `c`): the first box on the window's edge, a
+-- stacked one right behind `relative` (the first box). Also serves the placeholders of Placement.lua.
+local function AnchorBox(frame, relative, c, stacked)
+    local f = _G.RXPFrame
+    if not (f and c and relative and relative ~= frame) then return false end
+    local edge = BoxEdge(f, c)
+    local point, rpoint, x, y
+    if stacked then
+        point, rpoint, x, y = StackAnchor(edge)
+    else
+        point, rpoint, x, y = EdgeAnchor(frame, f, c, edge, ClampAlong(f, frame, edge, tonumber(c.boxAlong) or 0, { c = c }))
+    end
+    if SamePoint(frame, point, relative, rpoint, x, y) then return true end
+    frame:ClearAllPoints()
+    frame:SetPoint(point, relative, rpoint, x, y)
+    return true
 end
 
 local function PlaceBox(frame, relative, stacked)
@@ -1386,18 +1424,7 @@ local function PlaceBox(frame, relative, stacked)
         end
     end
     if S.boxDragging then return end -- the user is moving a box: it is put on the edge when the mouse is released
-    local f, c = _G.RXPFrame, cur
-    if not (f and c) then return end
-    local edge = BoxEdge(f, c)
-    local point, rpoint, x, y
-    if stacked then
-        point, rpoint, x, y = StackAnchor(edge)
-    else
-        point, rpoint, x, y = EdgeAnchor(frame, f, c, edge, ClampAlong(f, frame, edge, tonumber(c.boxAlong) or 0))
-    end
-    if SamePoint(frame, point, relative, rpoint, x, y) then return end
-    frame:ClearAllPoints()
-    frame:SetPoint(point, relative, rpoint, x, y)
+    AnchorBox(frame, relative, cur, stacked)
 end
 
 -- A box was dropped (RXP moved it freely with StartMoving): snap it to the nearest window edge and remember where
@@ -1426,15 +1453,24 @@ local function DropSpot(frame, opts)
     local candidates = {
         { "BOTTOM", dist(gap(wl, wr, cx), cy - wb) },
         { "TOP", dist(gap(wl, wr, cx), cy - wt) },
-        { "LEFT", dist(cx - wl, gap(wb, wt, cy)) },
-        { "RIGHT", dist(cx - wr, gap(wb, wt, cy)) },
+        -- beside the window (left or right of it) a side edge counts by the horizontal distance only: the box may sit
+        -- anywhere on the screen's height there
+        { "LEFT", cx <= wl and wl - cx or dist(cx - wl, gap(wb, wt, cy)) },
+        { "RIGHT", cx >= wr and cx - wr or dist(cx - wr, gap(wb, wt, cy)) },
     }
     for _, o in ipairs(candidates) do
         if not skip[o[1]] and (not distance or o[2] < distance) then best, distance = o[1], o[2] end
     end
     if not best then return end
     -- the gap between the box and the window (0 = touching or overlapping), for callers that dock only when it is near
-    local near = dist(math.max(0, wl - br, bl - wr), math.max(0, wb - bt, bb - wt))
+    local near
+    if best == "LEFT" and cx <= wl then -- beside the window: only how far out to the side counts
+        near = math.max(0, wl - br)
+    elseif best == "RIGHT" and cx >= wr then
+        near = math.max(0, bl - wr)
+    else -- above or below the window (a side edge picked because the top is skipped, say): the gap to the window
+        near = dist(math.max(0, wl - br, bl - wr), math.max(0, wb - bt, bb - wt))
+    end
     local along
     if best == "TOP" or best == "BOTTOM" then
         along = bl - wl
@@ -1446,6 +1482,20 @@ local function DropSpot(frame, opts)
     return best, ClampAlong(f, frame, best, along / fs, opts), near / fs
 end
 
+-- Keeps the edge and the distance along it where a first box (or its placeholder) was left, in the options and in the
+-- colour/flag tables that read them (`c`, and the skin's latest run, which the real boxes are placed from).
+local function SaveBoxSpot(frame, c)
+    local g = ns.db and ns.db.guide
+    if not (g and c) then return false end
+    local best, along = DropSpot(frame, { c = c })
+    if not best then return false end
+    g.boxEdge = best
+    g.boxAlong = math.floor(along + 0.5)
+    c.boxEdge, c.boxAlong = g.boxEdge, g.boxAlong
+    if cur and cur ~= c then cur.boxEdge, cur.boxAlong = g.boxEdge, g.boxAlong end
+    return true
+end
+
 local function DropBox(frame)
     if InCombatLockdown() and frame.IsProtected and frame:IsProtected() then return end
     local f, c = _G.RXPFrame, cur
@@ -1453,11 +1503,7 @@ local function DropBox(frame)
     if not (f and c and g and c.lockBoxes and frame:IsShown()) then return end
     local item = BoxFrames()
     if frame ~= item and item and item:IsShown() then return end -- behind the first box: it snaps back
-    local best, along = DropSpot(frame)
-    if not best then return end
-    g.boxEdge = best
-    g.boxAlong = math.floor(along + 0.5)
-    c.boxEdge, c.boxAlong = g.boxEdge, g.boxAlong
+    SaveBoxSpot(frame, c)
 end
 
 -- While a box is dragged: an accent line on the window edge shows where it will dock (a faint line for the whole edge,
@@ -2005,7 +2051,8 @@ local function ResetPosition()
 end
 
 ns.GuideSkin = { state = S, Request = Request, UpdateVisibility = UpdateVisibility, ResetPosition = ResetPosition,
-    RefreshList = RefreshList, OnWheel = OnWheel }
+    RefreshList = RefreshList, OnWheel = OnWheel,
+    RefreshBoxes = BoxRequest } -- the real step boxes sit on their edge again (Placement.lua, after the mode ends)
 
 -- The edge the step boxes sit on while they are pinned to the window (nil when they are not): the group window keeps off it.
 local function BoxesEdge()
@@ -2014,13 +2061,14 @@ local function BoxesEdge()
     return BoxEdge(f, { boxEdge = g.boxEdge })
 end
 
--- What PartySkin.lua shares with this file: the same flat boxes, colours and fonts, and the docking of a frame to the
--- window's edges (the step boxes use the same functions).
+-- What PartySkin.lua and Placement.lua share with this file: the same flat boxes, colours and fonts, and the docking of a
+-- frame to the window's edges (the step boxes use the same functions).
 ns.GuideSkin.Kit = {
     Data = Data, Box = Box, PaintBox = PaintBox, Context = Context, Wanted = Wanted, Strip = Strip,
     WHITE = WHITE, BOX_GAP = BOX_GAP, STEP_TINT = STEP_TINT, STEP_TINT_NEUTRAL = STEP_TINT_NEUTRAL,
     EdgeAnchor = EdgeAnchor, ClampAlong = ClampAlong, DropSpot = DropSpot, UpdateEdgeLine = UpdateEdgeLine,
     HideEdgeLine = HideEdgeLine, BoxesEdge = BoxesEdge,
+    AnchorBox = AnchorBox, SaveBoxSpot = SaveBoxSpot, -- the step boxes' docking rules for any frame (Placement.lua)
 }
 
 ns.OnLoaded(function()

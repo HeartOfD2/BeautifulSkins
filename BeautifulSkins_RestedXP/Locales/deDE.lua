@@ -151,6 +151,18 @@ ns.locales.deDE = {
     ["Reset the RestedXP arrow position"] = "Position des RestedXP-Pfeils zurücksetzen",
     ["Reset to defaults"] = "Auf Standard zurücksetzen",
     ["Reset window position"] = "Fensterposition zurücksetzen",
+    ["Placement mode"] = "Platzierungsmodus",
+    ["Drag the placeholders to where the windows should dock."] = "Platzhalter dorthin ziehen, wo die Fenster andocken sollen.",
+    ["Done"] = "Fertig",
+    ["Active items"] = "Aktive Gegenstände",
+    ["Active targets"] = "Aktive Ziele",
+    ["Party steps"] = "Gruppenschritte",
+    ["The step boxes are not pinned to the guide window, so they stay free. Move the real boxes yourself."] = "Die Schritt-Boxen sind nicht ans Guide-Fenster geheftet und bleiben frei. Die echten Boxen selbst verschieben.",
+    ["Placement mode cannot start in combat."] = "Der Platzierungsmodus startet nicht im Kampf.",
+    ["Placement mode needs the guide skin to run."] = "Der Platzierungsmodus braucht den aktiven Guide-Skin.",
+    ["Placement mode ended: combat started."] = "Platzierungsmodus beendet: Kampf hat begonnen.",
+    ["Place windows"] = "Fenster platzieren",
+    ["Shows placeholders for the item and target boxes and the group steps window, so you can dock them without a group or a quest (/brxp place). RestedXP's \"Lock Frames\" is lifted while it runs."] = "Zeigt Platzhalter für Gegenstands- und Ziel-Box und das Gruppenschritte-Fenster, damit du sie ohne Gruppe oder Quest andocken kannst (/brxp place). RestedXPs „Fenster sperren“ ist währenddessen aufgehoben.",
     ["RestedXP Guides in the skin look: window, steps and colors."] =
         "RestedXP Guides im Skin-Look: Fenster, Schritte und Farben.",
     ["RestedXP has no target right now."] = "RestedXP hat gerade kein Ziel.",
@@ -248,8 +260,8 @@ ns.locales.deDE = {
     ["Upcoming steps"] = "Kommende Schritte",
     ["Upcoming steps text"] = "Text der kommenden Schritte",
     ["Upwards"] = "oben",
-    ["Usage: /brxp [probe|nav|lock|unlock|guide|spf|target [guide]]"] =
-        "Verwendung: /brxp [probe|nav|lock|unlock|guide|spf|target [guide]]",
+    ["Usage: /brxp [probe|nav|lock|unlock|guide|place|spf|target [guide]]"] =
+        "Verwendung: /brxp [probe|nav|lock|unlock|guide|place|spf|target [guide]]",
     ["Use the theme in RestedXP"] = "Theme in RestedXP verwenden",
     ["Where the arrow gets its route from. Without ShortestPathForever the arrow points in a straight line to the step target."] =
         "Woher der Pfeil seine Route bekommt. Ohne ShortestPathForever zeigt der Pfeil in Luftlinie auf das Schrittziel.",

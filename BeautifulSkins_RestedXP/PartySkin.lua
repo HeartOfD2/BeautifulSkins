@@ -355,11 +355,12 @@ local function SamePoint(frame, point, relative, relativePoint, x, y)
         and math.abs((px or 0) - x) < 0.01 and math.abs((py or 0) - y) < 0.01
 end
 
--- Edges the window never takes: the top (RXP's step list) and the one the pinned step boxes sit on.
+-- Edges the window never takes: the top (RXP's step list), and the bottom while the pinned step boxes sit there (both
+-- would run along the same width). A side edge the boxes use stays open: it reaches over the screen's whole height, so
+-- the two are put at different heights.
 local function Skip()
     local skip = { TOP = true }
-    local boxes = K.BoxesEdge()
-    if boxes then skip[boxes] = true end
+    if K.BoxesEdge() == "BOTTOM" then skip.BOTTOM = true end
     return skip
 end
 
@@ -425,20 +426,11 @@ local function Unpin(widget)
     S.unpins = S.unpins + 1
 end
 
--- Puts the window on its edge (guide.partyEdge, guide.partyAlong). Not while the user is moving or sizing it (it snaps
--- when the mouse is released). With docking off it is only freed from the guide window.
-local function Place(widget)
-    if S.dragging or S.sizing then return end
-    if not Dockable(widget) then
-        if widget == Current() then Unpin(widget) end
-        return
-    end
-    local frame, f = widget.frame, _G.RXPFrame
-    if Locked(frame) then
-        S.placeQueued = true -- redone when combat ends
-        return
-    end
-    local g = ns.db.guide
+-- Puts a frame on its edge of the guide window (guide.partyEdge, guide.partyAlong): the group window, or the placeholder
+-- of Placement.lua. True when it was moved (or counted as placed).
+local function PlaceFrame(frame)
+    local f, g = _G.RXPFrame, ns.db and ns.db.guide
+    if not (f and g) then return false end
     if not EDGES[g.partyEdge] then -- unknown or the top edge (allowed before): right of the window, top aligned
         g.partyEdge, g.partyAlong = "RIGHT", 0
     end
@@ -448,36 +440,75 @@ local function Place(widget)
     if (edge == "BOTTOM") ~= (g.partyEdge == "BOTTOM") then saved = 0 end -- the distance runs the other way there
     local along = K.ClampAlong(f, frame, edge, saved, opts)
     local point, rpoint, x, y = K.EdgeAnchor(frame, f, nil, edge, along, opts)
-    if SamePoint(frame, point, f, rpoint, x, y) then return end
+    if SamePoint(frame, point, f, rpoint, x, y) then return false end
     frame:ClearAllPoints()
     frame:SetPoint(point, f, rpoint, x, y)
     S.placed = S.placed + 1
+    return true
 end
 
--- The window was dropped (RXP moved it freely with StartMoving). Next to an edge of the guide window (DOCK_RANGE) it
--- docks there: edge and distance along it are kept and docking is switched on. Farther away docking is switched off
--- and the window stays where it was left (RXP saved that place on the same mouse up). A click without a move (a tab)
--- changes nothing.
-local function Drop(widget, moved)
-    if not Tracked(widget) then return end
-    local frame = widget.frame
-    if Locked(frame) then return end
-    local g = ns.db.guide
-    if not moved then
-        Place(widget)
+-- Puts the window on its edge. Not while the user is moving or sizing it (it snaps when the mouse is released). With
+-- docking off it is only freed from the guide window.
+local function Place(widget)
+    if S.dragging or S.sizing then return end
+    if not Dockable(widget) then
+        if widget == Current() then Unpin(widget) end
         return
     end
+    local frame = widget.frame
+    if Locked(frame) then
+        S.placeQueued = true -- redone when combat ends
+        return
+    end
+    PlaceFrame(frame)
+end
+
+-- A frame was dropped (RXP moved it freely with StartMoving). Next to an edge of the guide window (DOCK_RANGE) it
+-- docks there: edge and distance along it are kept and docking is switched on. Farther away docking is switched off
+-- and the frame stays where it was left (RXP saved that place on the same mouse up). A click without a move (a tab)
+-- changes nothing. Returns true when it docked, false when it was left free, nil when nothing was decided.
+local function DropFrame(frame, moved)
+    local g = ns.db and ns.db.guide
+    if not g then return nil end
+    if not moved then
+        if g.dockParty ~= false then PlaceFrame(frame) end
+        return nil
+    end
     local edge, along, near = K.DropSpot(frame, DockOptions(K.Context(g)))
-    if not edge then return end
+    if not edge then return nil end
     S.drops = S.drops + 1
     if near and near <= DOCK_RANGE then
         g.dockParty = true
         g.partyEdge = edge
         g.partyAlong = math.floor(along + 0.5)
-        Place(widget)
+        PlaceFrame(frame)
+        return true
     elseif g.dockParty ~= false then
         g.dockParty = false
         S.undocks = S.undocks + 1
+    end
+    return false
+end
+
+-- The group window was dropped.
+local function Drop(widget, moved)
+    if not Tracked(widget) then return end
+    local frame = widget.frame
+    if Locked(frame) then return end
+    if not moved then
+        Place(widget)
+        return
+    end
+    DropFrame(frame, true)
+end
+
+-- While a frame is dragged near an edge (DOCK_RANGE), an accent line on that edge shows where it will dock.
+local function DockLine(frame, opts)
+    local ok, edge, _, near = pcall(K.DropSpot, frame, opts)
+    if ok and edge and near and near <= DOCK_RANGE then
+        pcall(K.UpdateEdgeLine, frame, opts)
+    else
+        K.HideEdgeLine()
     end
 end
 
@@ -499,12 +530,7 @@ local function DragStart(widget)
             K.HideEdgeLine()
             return
         end
-        local ok, edge, _, near = pcall(K.DropSpot, dragged.frame, opts)
-        if ok and edge and near and near <= DOCK_RANGE then
-            pcall(K.UpdateEdgeLine, dragged.frame, opts)
-        else
-            K.HideEdgeLine()
-        end
+        DockLine(dragged.frame, opts)
     end)
 end
 
@@ -754,7 +780,10 @@ local function Describe()
             relative and relative.GetName and tostring(relative:GetName()) or "-", tostring(rpoint), x or 0, y or 0) or "-")
 end
 
-ns.PartySkin = { state = S, Sync = Sync, Place = Place, Describe = Describe, driver = driver }
+-- What Placement.lua shares: the docking rules for any frame (its placeholder of the group window) and their constants.
+ns.PartySkin = { state = S, Sync = Sync, Place = Place, Describe = Describe, driver = driver,
+    PlaceFrame = PlaceFrame, DropFrame = DropFrame, DockLine = DockLine, DockOptions = DockOptions, Current = Current,
+    TAB_H = TAB_ACTIVE_H, MOVED = MOVED, DOCK_RANGE = DOCK_RANGE, NAME = PARTY_NAME }
 
 ns.OnLoaded(function()
     InstallHooks()
