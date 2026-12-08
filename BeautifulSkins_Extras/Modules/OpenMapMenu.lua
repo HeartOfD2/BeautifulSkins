@@ -3,11 +3,12 @@
 -- in pages with a sidebar (Settings\OpenMap.lua; the same pages are in our options window). Theme, accent and
 -- font follow BeautifulSkins. The window remembers its place, size and page; it opens next to the OpenMap button
 -- until it is moved, and closes with the map. The gear in its title bar opens OpenMap's own options window.
--- Hook points (OpenMap v0.8.13, checked by tools/openmap_contract.py): the global frame OpenMapMenu (OpenMap's menu,
+-- Hook points (OpenMap v0.8.17, checked by tools/openmap_contract.py): the global frame OpenMapMenu (OpenMap's menu,
 -- made in mod:SetupPanel; its OnShow is where the OpenMap button, /openmap and the binding end up), mod.db.menuOpen
 -- (OpenMap reopens its menu with the map while it is set), mod:OpenMenu, mod:RefreshPanel (after every change of
 -- state), mod.CreateSearch, the global OpenMap_Binding(id) (runs an action of the menu), and mod's state reads
--- (PinMode, PinsShown, PinsHidden, IsSketching, IsReporting, NewsUnseen). OpenMap's options window: AceConfigDialog's
+-- (PinMode, PinsShown, PinsHidden, IsSketching, IsReporting, NewsUnseen), and for the Hearthstone action (Forever client
+-- only) OpenMap.Client and mod.HearthstoneTip. OpenMap's options window: AceConfigDialog's
 -- Open("OpenMap") (as a right-click on OpenMap's minimap button, Map/Launcher.lua OpenWindow; not OpenMap's own
 -- OpenOptions, which opens the map menu we replace), and AceConfigRegistry's callback ConfigTableChange (fired for
 -- every change made in that window). Post-hooks and HookScript only; nothing is hooked on the map.
@@ -93,11 +94,22 @@ local function QuestLogShown()
     return log ~= nil and log:IsShown() and true or false
 end
 
+-- Where the hearthstone is bound, in OpenMap's words (its own tooltip text, in OpenMap's translation).
+local function HearthstoneTip()
+    local mod = Mod()
+    local fn = mod and mod.HearthstoneTip
+    if type(fn) ~= "function" then return nil end
+    local ok, text = pcall(fn)
+    return ok and type(text) == "string" and text or nil
+end
+
 local function Actions(mod)
     local tools = ns.OpenMap
     return {
         { id = "find", label = L["Find me"], icon = ICONS .. "Ability_Hunter_SniperShot",
             tip = L["Glide to where you are. A middle-click on the map centres on you at the current zoom."] },
+        { id = "hearthstone", label = L["Hearthstone"], icon = ICONS .. "INV_Misc_Rune_01", available = tools.HasHearthstone,
+            tip = HearthstoneTip },
         { id = "questlog", label = L["Quest log"], icon = ICONS .. "INV_Misc_Book_08",
             tip = L["Show or hide the quest log beside the map."], lit = QuestLogShown },
         { id = "pin", label = L["Drop a pin"], short = L["Pin"], icon = ICONS .. "INV_Misc_Map_01", atlas = "Waypoint-MapPin-Tracked",
@@ -161,7 +173,9 @@ local function Chip(parent)
     Kit.Tooltip(b, function(self)
         local a = self.action
         if not a then return nil end
-        return { a.label, a.tip, a.right }
+        local tip = a.tip
+        if type(tip) == "function" then tip = tip() end -- (a text that changes: where the hearthstone is bound)
+        return { a.label, tip, a.right }
     end, "ANCHOR_TOP")
     b:SetScript("OnClick", function(self, button)
         local a = self.action

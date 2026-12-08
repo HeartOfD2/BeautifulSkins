@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.26 (2026-12-08)
+
+- Waypoint UI: optional ground beam from the pinpoint plate down to the target point, with width and opacity.
+- Waypoint UI: hide or resize the chevrons under the plate, set the plate's height above the target, and set the width and
+  height of the far-range beam. Defaults keep Waypoint UI's own look.
+- OpenMap 0.8.17: per-kind icon sizes and the Questie icon layer follow OpenMap's new code; the 8 new OpenMap options sit on
+  their pages (battleground maps, game map pin, TomTom waypoint, distance in meters, lock window, modern trainer icons,
+  terrain view); hearthstone button in the map menu and as a quick button.
+
 ## 0.2.25 (2026-12-08)
 
 - RestedXP: placement mode (`/brxp place`, or "Place windows" on the RestedXP › General page): placeholders for the item and

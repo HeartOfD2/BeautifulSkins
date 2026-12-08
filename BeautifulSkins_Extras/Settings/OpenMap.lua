@@ -294,6 +294,7 @@ local function DungeonRows()
         Opt(opts, "dungeonMaps", { text = L["Dungeon maps"] }),
         Opt(opts, "dungeonInside", { text = L["Dungeon maps inside dungeons"] }),
         Opt(opts, "dungeonMinimap", { text = L["Dungeon maps from the minimap"] }),
+        Opt(opts, "bgMaps", { text = L["Battleground maps"] }),
         Opt(opts, "dungeonBosses", { text = L["Bosses"] }),
         Opt(opts, "dungeonQuests", { text = L["Quests tab"], when = Has("DungeonQuestSource") }),
         Opt(opts, "questSource", { text = L["Quests come from"], when = Has("DungeonQuestSource"),
@@ -305,6 +306,7 @@ local function TownsfolkRows()
     local mod = Mod()
     if not mod then return NoMod() end
     local kinds = ns.T(mod.TOWNSFOLK) or {}
+    local trainers = Opt(Options(), "modernTrainers", { text = L["Modern trainer icons"] }) -- (hidden on some clients)
     local folk = ns.T(mod.db.townsfolk)
     local has = type(mod.HasTownsfolk) == "function" and mod.HasTownsfolk()
     local rows = { { type = "header", text = L["TOWNSFOLK"] } }
@@ -313,6 +315,7 @@ local function TownsfolkRows()
         return rows
     end
     rows[#rows + 1] = { type = "text", text = L["Shown in towns once you zoom in far enough. Rare mobs show out in the wild."] }
+    Add(rows, trainers)
     local function Refresh()
         if type(mod.RefreshTownsfolk) == "function" then mod:RefreshTownsfolk() end
         Notify()
@@ -385,6 +388,9 @@ local function DetailRows()
     local function Minimap() return mod.db.minimap and true or false end
     Section(rows, L["ZOOM"],
         Opt(opts, "maxZoom", { text = L["Deepest zoom"] }))
+    Section(rows, L["TERRAIN VIEW"],
+        Opt(opts, "terrainView", { text = L["Terrain view"] }),
+        Opt(opts, "terrainAll", { text = L["Terrain view from the whole world"] }))
     Section(rows, L["MINIMAP DETAIL"],
         Opt(opts, "minimap", { text = L["Minimap detail up close"] }),
         Opt(opts, "minimapMix", { text = L["Strength (%)"], enabled = Minimap }),
@@ -398,10 +404,11 @@ local function DetailRows()
     return rows
 end
 
--- Actions OpenMap can put on the map as buttons of their own (its favourites). Pins and quill only while they're on.
+-- Actions OpenMap can put on the map as buttons of their own (its favourites). Pins and quill only while they're on,
+-- the hearthstone only where OpenMap has it (the Forever client).
 local function Quick()
     return {
-        { "find", L["Find me"] }, { "questlog", L["Quest log"] }, { "pin", L["Drop a pin"], "pins" },
+        { "find", L["Find me"] }, { "hearthstone", L["Hearthstone"], "hearthstone" }, { "questlog", L["Quest log"] }, { "pin", L["Drop a pin"], "pins" },
         { "pins", L["Map pins"], "pins" }, { "quill", L["Quill"], "quill" }, { "report", L["Report a problem"] },
         { "news", L["What's new"] },
     }
@@ -433,10 +440,12 @@ local function QuickRows(mod)
             if needs == "quill" then return tools.QuillOn() end
             return true
         end
-        rows[#rows + 1] = { type = "toggle", text = q[2], refresh = true,
-            enabled = function() return mod.db.mapButtons ~= false and Available() end,
-            get = function() return IsFavorite(mod, id) end,
-            set = function(v) SetFavorite(mod, id, v) Notify() end }
+        if needs ~= "hearthstone" or tools.HasHearthstone() then
+            rows[#rows + 1] = { type = "toggle", text = q[2], refresh = true,
+                enabled = function() return mod.db.mapButtons ~= false and Available() end,
+                get = function() return IsFavorite(mod, id) end,
+                set = function(v) SetFavorite(mod, id, v) Notify() end }
+        end
     end
     return rows
 end
@@ -470,6 +479,7 @@ local function WindowRows()
     end
     Section(rows, L["MAP WINDOW"],
         Opt(opts, "windowScale", { text = L["Map size (%)"] }),
+        Opt(opts, "lockWindow", { text = L["Lock the map window"] }),
         Opt(opts, "fullWidth", { text = L["Full-screen map fills the width"] }),
         Opt(opts, "chatOverMap", { text = L["Chat over the full-screen map"] }),
         reset)
@@ -507,7 +517,10 @@ local function ToolRows()
         Add(rows,
             Opt(opts, "ctrlClickPin", { text = L["Ctrl-click drops a pin"], enabled = tools.PinsOn,
                 tip = L["With \"Map pins\" off, a Ctrl-click on the map does nothing at all, whatever this switch says."] }),
+            Opt(opts, "gamePin", { text = L["Use the game's own map pin"] }),
             Opt(opts, "pinsFollowNew", { text = L["Follow new pins"], enabled = tools.PinsOn }),
+            Opt(opts, "tomtom", { text = L["TomTom waypoint too"], enabled = tools.PinsOn }), -- (only with TomTom)
+            Opt(opts, "waypointMeters", { text = L["Waypoint distance in meters"] }),
             Opt(opts, "pinsShared", { text = L["Pins others share with you"], enabled = tools.PinsOn }),
             Opt(opts, "pinsShareGroup", { text = L["Send new pins to group"], enabled = tools.PinsOn }),
             Opt(opts, "pinsGroupAdd", { text = L["Auto-add group's pins"], enabled = tools.PinsOn }))

@@ -1,11 +1,13 @@
 -- OpenMap: a size of its own for each kind of icon on OpenMap's map (the player's wish, 08.11.2026: flight masters
 -- bigger, say). Each kind gets a factor on OpenMap's "Icon size" (1 = 100 %: as big as every other icon), live.
 -- OpenMap keeps its icons in named pin sets (Map/Stitch.lua S.PinSet(key)). A pin gets its size only in S.AddPin
--- (pin:SetScale(S.iconScale)) and in S.SetIconScale (every pin of every set); nothing else of OpenMap's scales a pin.
--- Post-hooks on both put every pin of a kind with a factor at S.iconScale times the factor. Questie's icons on OpenMap's
+-- (pin:SetScale(set.iconScale or S.iconScale or 1)) and in S.SetIconScale (every pin of every set without an
+-- iconScale of its own); nothing else of OpenMap's scales a pin. A set may fix its own size (set.iconScale: the quests'
+-- set keeps 1, to match Blizzard's badges): its pins then ignore the menu's Icon size, and so does our factor's base.
+-- Post-hooks on both put every pin of a kind with a factor at the set's base size times the factor. Questie's icons on OpenMap's
 -- map are not OpenMap's pins (HereBeDragons, Map/Extras.lua) and keep the size Questie's options give them.
--- Hook points (OpenMap v0.8.13, checked by tools/openmap_contract.py): the global OpenMap's MapStitch (ns.MapStitch),
--- S.AddPin, S.SetIconScale, S.GetPinSet, S.iconScale, set.pins, the set keys in KINDS below and "tf_" .. key for each
+-- Hook points (OpenMap v0.8.17, checked by tools/openmap_contract.py): the global OpenMap's MapStitch (ns.MapStitch),
+-- S.AddPin, S.SetIconScale, S.GetPinSet, S.iconScale, set.iconScale, set.pins, the set keys in KINDS below and "tf_" .. key for each
 -- of mod.TOWNSFOLK (Map/Townsfolk.lua). Post-hooks on OpenMap's own table only; OpenMap's own frames, no Blizzard ones.
 local _, ns = ...
 
@@ -100,8 +102,10 @@ function SZ.Get(key)
     return f ~= nil and Clamp(f) or 1
 end
 
-local function Base()
-    return tonumber(stitch and stitch.iconScale) or 1
+-- The size a set's pins have before our factor: its own fixed one (set.iconScale), else OpenMap's Icon size.
+local function Base(set)
+    local own = type(set) == "table" and tonumber(set.iconScale)
+    return own or tonumber(stitch and stitch.iconScale) or 1
 end
 
 local function Recount()
@@ -114,11 +118,12 @@ end
 -- Every pin of the kind at OpenMap's icon size times the kind's factor.
 local function ApplyKind(key)
     if not stitch then return end
-    local k = Base() * SZ.Get(key)
+    local factor = SZ.Get(key)
     for _, setKey in ipairs(SetsOf(key)) do
         local set = stitch.GetPinSet(setKey)
         local pins = type(set) == "table" and ns.T(set.pins)
         if pins then
+            local k = Base(set) * factor
             for _, pin in ipairs(pins) do pin:SetScale(k) end
         end
     end
@@ -141,7 +146,7 @@ local function OnAddPin(set)
     if f == 1 then return end
     local pins = ns.T(set.pins)
     local pin = pins and pins[#pins]
-    if pin then pin:SetScale(Base() * f) end
+    if pin then pin:SetScale(Base(set) * f) end
 end
 
 -- Whether the sizes work (OpenMap loaded and as we know it).

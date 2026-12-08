@@ -99,6 +99,21 @@ ns.locales.deDE = {
     ["Waypoint UI's colours show the quest state (complete, repeatable, important)."] =
         "Die Farben von Waypoint UI zeigen den Queststand (abgeschlossen, wiederholbar, wichtig).",
     ["Waypoint UI: colours"] = "Waypoint UI: Farben",
+    ["Ground beam"] = "Bodenstrahl",
+    ["A line from the pinpoint plate down to the spot the waypoint marks on the ground."] =
+        "Eine Linie von der Zielplatte hinunter zu dem Punkt, den der Wegpunkt am Boden markiert.",
+    ["Ground beam width"] = "Breite des Bodenstrahls",
+    ["Ground beam opacity"] = "Deckkraft des Bodenstrahls",
+    ["Chevrons under the plate"] = "Pfeile unter der Platte",
+    ["Show"] = "Anzeigen",
+    ["Hide"] = "Ausblenden",
+    ["Chevron size"] = "Größe der Pfeile",
+    ["Plate height"] = "Höhe der Platte",
+    ["Distance of the pinpoint plate above the target point. Waypoint UI's own value is 75."] =
+        "Abstand der Zielplatte über dem Zielpunkt. Waypoint UI selbst nutzt 75.",
+    ["Far beam width"] = "Breite des Fernstrahls",
+    ["Far beam height"] = "Höhe des Fernstrahls",
+    ["Waypoint UI's own size is 50 wide and 500 high."] = "Waypoint UI selbst nutzt 50 Breite und 500 Höhe.",
     ["WHISPER MESSENGER"] = "WHISPER MESSENGER",
     ["Whisper Messenger"] = "Whisper Messenger",
     ["Whisper Messenger shows its new look after /reload."] =
@@ -359,4 +374,15 @@ ns.locales.deDE = {
     ["Square"] = "Quadrat",
     ["Cross"] = "Kreuz",
     ["Skull"] = "Totenkopf",
+    -- OpenMap 0.8.17
+    ["Battleground maps"] = "Schlachtfeldkarten",
+    ["Use the game's own map pin"] = "Kartenmarkierung des Spiels verwenden",
+    ["Lock the map window"] = "Kartenfenster sperren",
+    ["Modern trainer icons"] = "Moderne Lehrersymbole",
+    ["Terrain view"] = "Geländeansicht",
+    ["Terrain view from the whole world"] = "Geländeansicht aus der ganzen Welt",
+    ["TERRAIN VIEW"] = "GELÄNDEANSICHT",
+    ["TomTom waypoint too"] = "Auch TomTom-Wegpunkt",
+    ["Waypoint distance in meters"] = "Wegpunktentfernung in Metern",
+    ["Hearthstone"] = "Ruhestein",
 }

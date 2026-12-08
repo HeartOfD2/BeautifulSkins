@@ -30,7 +30,13 @@ ns.DEFAULTS = {
         -- backup = { ... }     -- Whisper Messenger's own values before we changed them
     },
     skillup = { background = 75 },
-    waypoint = { color = "accent", recolorIcon = true, font = true },
+    waypoint = {
+        color = "accent", recolorIcon = true, font = true,
+        groundBeam = false, groundBeamWidth = 4, groundBeamAlpha = 0.6, -- line from the pinpoint plate to the target point
+        arrowMode = "show", arrowScale = 1,                             -- "show" | "hide": the chevrons under the plate
+        pinpointHeight = 75,                                            -- 0..150, Waypoint UI: 75
+        farBeamWidth = 50, farBeamHeight = 500,                         -- 10..150 / 100..1500, Waypoint UI: 50 x 500
+    },
     gqTracker = { background = 60, column = false }, -- column: hunts in the Forever tracker column
     arrow = {
         style = "CHEVRON",      -- "CHEVRON" | "RING" | "PILL" | "CLASSIC"

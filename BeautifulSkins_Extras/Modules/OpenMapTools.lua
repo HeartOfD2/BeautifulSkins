@@ -7,7 +7,7 @@
 --              journey runs).
 --   Quill off: drawing ends at once (on the map, on a pin, on a dungeon's map), your drawings stay hidden, their
 --              buttons leave the map. Drawing for "Report a problem" stays: that is another tool.
--- Hook points (OpenMap v0.8.13, checked by tools/openmap_contract.py): mod.SetPinMode, mod:TogglePins, mod:ToggleSketch (post-hooks),
+-- Hook points (OpenMap v0.8.17, checked by tools/openmap_contract.py): mod.SetPinMode, mod:TogglePins, mod:ToggleSketch (post-hooks),
 -- mod.db.favorites / pinsHidden / pinsShared / sketchShown, mod.SetPinsHidden, mod.RefreshSketch, mod:RefreshPanel.
 -- One exception to "post-hooks only" (07.11.2026, for the user's wish that Ctrl-click does nothing): mod.DropWaypoint (Ctrl-click and the pin mode's
 -- click, WorldMap.lua DropAtCursor) gets a wrapper that stops it while pins are off. A post-hook comes too late: OpenMap
@@ -47,6 +47,13 @@ end
 
 function OM.PinsOn() return Settings().pins ~= false end
 function OM.QuillOn() return Settings().quill ~= false end
+
+-- Whether OpenMap offers its Hearthstone action here (Map/Panel.lua adds it on the Forever client only; the glide to
+-- the bind place is mod:FindHearthstone).
+function OM.HasHearthstone()
+    local om, mod = rawget(_G, "OpenMap"), OM.Mod()
+    return type(om) == "table" and om.Client == "Forever" and mod ~= nil and type(mod.FindHearthstone) == "function"
+end
 
 local function Call(fn, ...)
     if type(fn) ~= "function" then return end

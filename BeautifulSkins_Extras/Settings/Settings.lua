@@ -191,6 +191,14 @@ end
 local function OtherRows()
     local skillGet, skillSet = Field("skillup", "background")
     local colorGet, colorSet = Field("waypoint", "color", function() ns.Say(L["Takes effect with the next waypoint."]) Refresh() end)
+    local gbWGet, gbWSet = Field("waypoint", "groundBeamWidth")
+    local gbAGet, gbASet = Field("waypoint", "groundBeamAlpha")
+    local arModeGet, arModeSet = Field("waypoint", "arrowMode")
+    local arScaleGet, arScaleSet = Field("waypoint", "arrowScale")
+    local pinGet, pinSet = Field("waypoint", "pinpointHeight")
+    local fbWGet, fbWSet = Field("waypoint", "farBeamWidth")
+    local fbHGet, fbHSet = Field("waypoint", "farBeamHeight")
+    local function GroundOn() return ns.db.waypoint.groundBeam == true end
     return {
         { type = "header", text = L["SKILLUP FOREVER"] },
         { type = "slider", text = L["Background opacity"], min = 0, max = 100, step = 5, get = skillGet, set = skillSet },
@@ -200,6 +208,22 @@ local function OtherRows()
             tip = L["Waypoint UI's colours show the quest state (complete, repeatable, important)."] },
         Toggle(L["Tint the icon as well"], "waypoint", "recolorIcon"),
         Toggle(L["EllesmereUI font for the texts"], "waypoint", "font", L["Takes effect after /reload."]),
+        { type = "toggle", text = L["Ground beam"], get = function() return GroundOn() end,
+            set = function(on) ns.db.waypoint.groundBeam = on and true or false Refresh() end,
+            tip = L["A line from the pinpoint plate down to the spot the waypoint marks on the ground."] },
+        { type = "slider", text = L["Ground beam width"], min = 1, max = 20, step = 1, get = gbWGet, set = gbWSet,
+            enabled = GroundOn },
+        { type = "slider", text = L["Ground beam opacity"], min = 0.1, max = 1, step = 0.05, get = gbAGet, set = gbASet,
+            enabled = GroundOn },
+        { type = "dropdown", text = L["Chevrons under the plate"], get = arModeGet, set = arModeSet,
+            values = Values({ { "show", L["Show"] }, { "hide", L["Hide"] } }) },
+        { type = "slider", text = L["Chevron size"], min = 0.5, max = 2, step = 0.05, get = arScaleGet, set = arScaleSet,
+            enabled = function() return ns.db.waypoint.arrowMode ~= "hide" end },
+        { type = "slider", text = L["Plate height"], min = 0, max = 150, step = 5, get = pinGet, set = pinSet,
+            tip = L["Distance of the pinpoint plate above the target point. Waypoint UI's own value is 75."] },
+        { type = "slider", text = L["Far beam width"], min = 10, max = 150, step = 5, get = fbWGet, set = fbWSet,
+            tip = L["Waypoint UI's own size is 50 wide and 500 high."] },
+        { type = "slider", text = L["Far beam height"], min = 100, max = 1500, step = 50, get = fbHGet, set = fbHSet },
     }
 end
 

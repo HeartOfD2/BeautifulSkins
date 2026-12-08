@@ -8,11 +8,14 @@
 -- map places every icon afresh (the provider's RefreshAllData, lifted after Questie's order), so only icons drawn with the
 -- map open were hidden.
 -- Fix: a post-hook on QuestieMap.utils.SetDrawOrder lifts the icon again exactly as OpenMap does (Questie's own order among
--- its icons kept: level - QUESTIE_BASE + S.artTop + 1), only while OpenMap's map is stitched and the icon sits on a pin of
--- the world map. Nothing of OpenMap's or Questie's is replaced; frame levels of addon frames only, no Blizzard frame.
--- Hook points (Questie 12.15.0, OpenMap v0.8.13; checked by tools/openmap_contract.py, Questie next to the OpenMap folder):
--- QuestieLoader:ImportModule("QuestieMap").utils.SetDrawOrder, OpenMap.MapStitch.artTop, mod.IsStitched, QUESTIE_BASE 2015
--- and the formula of Map/Extras.lua Lift, a map pin's .icon and .owningMap (HereBeDragons' pins on WorldMapFrame).
+-- its icons kept: top + 1 + max(0, level - QUESTIE_BASE); top is S.artTop, but for Questie's quest icons, which go over
+-- OpenMap's own icons, S.iconLevel + 5 -- the manual icons, townsfolk, stay just over the art), only while
+-- OpenMap's map is stitched and the icon sits on a pin of the world map. Nothing of OpenMap's or Questie's is replaced;
+-- frame levels of addon frames only, no Blizzard frame.
+-- Hook points (Questie 12.18.0, OpenMap v0.8.17; checked by tools/openmap_contract.py, Questie next to the OpenMap folder):
+-- QuestieLoader:ImportModule("QuestieMap").utils.SetDrawOrder, OpenMap.MapStitch.artTop and .iconLevel, mod.IsStitched,
+-- QUESTIE_BASE 2015, ICONS_ABOVE 5 and the formula of Map/Extras.lua Lift, a map pin's .icon and .owningMap
+-- (HereBeDragons' pins on WorldMapFrame), a Questie icon's .isManualIcon.
 local _, ns = ...
 
 local M = ns.Modules.Register("openmapQuestie", { addon = "OpenMap", label = "OpenMap: Questie's icons over the map" })
@@ -21,6 +24,7 @@ local QM = { lifted = 0 }
 ns.OpenMapQuestie = QM
 
 local QUESTIE_BASE = 2015 -- OpenMap's (Map/Extras.lua): the fixed frame level Questie's map icons start from
+local ICONS_ABOVE = 5     -- OpenMap's (Map/Extras.lua): its icon sets' levels over S.iconLevel, at the most
 
 local function Stitch()
     local om = rawget(_G, "OpenMap")
@@ -39,11 +43,14 @@ local function Lift(frame)
     if not (mod and type(mod.IsStitched) == "function" and mod.IsStitched()) then return end
     local S = Stitch()
     local top = S and S.artTop
+    -- (a quest icon goes over every set of OpenMap's icons; a manual icon, townsfolk, stays under them, just over the art)
+    if S and not rawget(frame, "isManualIcon") and type(S.iconLevel) == "number" then top = S.iconLevel + ICONS_ABOVE end
     if type(top) ~= "number" then return end
     local level = frame:GetFrameLevel()
     if type(level) ~= "number" or level > top then return end
     frame:SetFixedFrameLevel(false)
-    frame:SetFrameLevel(level - QUESTIE_BASE + top + 1)
+    -- (never under `top`: Questie may set a level below QUESTIE_BASE)
+    frame:SetFrameLevel(top + 1 + math.max(0, level - QUESTIE_BASE))
     frame:SetFixedFrameLevel(true)
     QM.lifted = QM.lifted + 1
 end
