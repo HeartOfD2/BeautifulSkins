@@ -52,6 +52,8 @@ local function Lift(frame)
     end
     local mod = ns.OpenMap and ns.OpenMap.Mod()
     if not (mod and type(mod.IsStitched) == "function" and mod.IsStitched()) then return end
+    -- OpenMap may answer Questie's API only after our hook went in: from then on it sets the levels, we stay out
+    if PlacedByApi() then return end
     local S = Stitch()
     local top = S and S.artTop
     -- (a quest icon goes over every set of OpenMap's icons; a manual icon, townsfolk, stays under them, just over the art)

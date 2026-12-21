@@ -255,7 +255,9 @@ local function PaintTab(tab, active, c)
     local text = tab.text
     if text then
         SetFace(text, c)
+        text:SetWidth(0) -- unlimited, so the full label is measured (FitTabs may have narrowed it)
         local width = math.ceil(text:GetStringWidth())
+        d.natural = width + TAB_PAD
         text:SetWidth(width) -- RXP's own measurements, redone for our font
         tab:SetWidth(width + TAB_PAD)
         text:SetTextColor(1, 1, 1, active and 1 or 0.55)
@@ -276,6 +278,54 @@ local function PaintTab(tab, active, c)
         d.bar:Show()
     else
         d.bar:Hide()
+    end
+end
+
+-- RXP chains the tabs from 18 px in, each as wide as its label, without a limit: long names ran under our close
+-- button at the right end of the tab row. The tabs share the row's room: the active one keeps its full label while
+-- the others can still show MIN_TAB, the others split the rest evenly (labels cut with "...").
+local TAB_LEFT, TAB_GAP, MIN_TAB = 18, 3, 40 -- RXP's SetTabs: first tab 18 px in, 3 px between tabs
+
+local function FitTabs(widget)
+    local frame = widget.frame
+    if not frame then return end
+    local list, active = {}, nil
+    for _, tab in pairs(widget.tabButtons or {}) do
+        local d = pd[tab]
+        if tab.rxpPlayer and tab:IsShown() and d and d.natural then
+            list[#list + 1] = tab
+            if widget.activeTab == tab.rxpPlayer then active = tab end
+        end
+    end
+    local n = #list
+    if n == 0 then return end
+    local room = (frame:GetWidth() or 0) - TAB_LEFT - CLOSE - 4 - TAB_GAP * (n - 1)
+    local total = 0
+    for _, tab in ipairs(list) do total = total + pd[tab].natural end
+    local widths = {}
+    if total <= room then
+        for _, tab in ipairs(list) do widths[tab] = pd[tab].natural end
+    else
+        local others = active and n - 1 or n
+        local left = room
+        if active then
+            widths[active] = math.max(MIN_TAB, math.min(pd[active].natural, room - others * MIN_TAB))
+            left = room - widths[active]
+        end
+        -- even split of the rest; a tab that needs less gives its share to the others
+        local rest = {}
+        for _, tab in ipairs(list) do if tab ~= active then rest[#rest + 1] = tab end end
+        table.sort(rest, function(a, b) return pd[a].natural < pd[b].natural end)
+        for i, tab in ipairs(rest) do
+            local share = math.floor(left / (#rest - i + 1))
+            widths[tab] = math.max(MIN_TAB, math.min(pd[tab].natural, share))
+            left = left - widths[tab]
+        end
+    end
+    for _, tab in ipairs(list) do
+        local w = widths[tab]
+        tab:SetWidth(w)
+        if tab.text then tab.text:SetWidth(math.max(1, w - TAB_PAD)) end
     end
 end
 
@@ -609,6 +659,7 @@ local function Skin(widget)
         if tab.rxpPlayer then PaintTab(tab, widget.activeTab == tab.rxpPlayer, c) end
         HookDrag(tab, widget)
     end
+    FitTabs(widget)
     if IsReport(widget) then
         ForCards(function(card) SkinCard(card, c) end)
     else
@@ -696,6 +747,7 @@ local function HookWidget(widget)
         HookDrag(widget.frame, widget)
         -- RXP fits the height to the steps (FitToActiveContent): the place along the edge is clamped again
         widget.frame:HookScript("OnSizeChanged", function()
+            if P(widget).skinned then pcall(FitTabs, widget) end -- a narrower window: the tabs share the new room
             if not S.applying then pcall(Place, widget) end
         end)
     end

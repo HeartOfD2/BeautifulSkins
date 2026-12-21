@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.28 (2026-12-21)
+
+- RestedXP group window: long player names no longer run under the close button. The tabs share the row: the active
+  name stays whole, the others are shortened with "...".
+- OpenMap: when OpenMap takes over placing Questie's icons a little later, our module steps aside at once.
+
 ## 0.2.27 (2026-12-21)
 
 - Attune: works with Attune 16001-52, including its colour-blind mode: progress and dungeon colours follow Attune's setting at once.
