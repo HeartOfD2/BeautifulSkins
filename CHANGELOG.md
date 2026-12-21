@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.27 (2026-12-21)
+
+- Attune: works with Attune 16001-52, including its colour-blind mode: progress and dungeon colours follow Attune's setting at once.
+- ShortestPathForever 1.59: the walking route, its marks and the numbers on the world map take the accent colour again;
+  the blue of stretches under a roof (caves) stays.
+- ShortestPathForever's newer options are on our pages: line style, line on the world map and minimap, later stops, size
+  of the minimap trail, original map icons, compass without a journey, height of the journey tracker. "Remember your own
+  journey" is gone, ShortestPathForever always does that now.
+- OpenMap 0.8.19: three new options on their pages (highlight a quest on click, widen the window for the quest log, find
+  a place on the title bar). With the new Questie, OpenMap places Questie's icons itself; our module leaves them alone.
+- Tested with EllesmereUI 10.2.3 and its own quest tracker.
+
 ## 0.2.26 (2026-12-08)
 
 - Waypoint UI: optional ground beam from the pinpoint plate down to the target point, with width and opacity.

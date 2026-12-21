@@ -81,19 +81,23 @@ local function ColorRow(text, get, set, opt)
 end
 
 -- ShortestPathForever-backed rows: the value lives in SPF; reading and writing go through the bridge.
+-- kind: toggle | slider | dropdown (values/order as Row; the value is SPF's string, e.g. "dotted").
 local function SpfRow(key, kind, text, opt)
     opt = opt or {}
-    return {
+    local row = {
         type = kind, text = L[text], tip = opt.tip and L[opt.tip] or nil,
         min = opt.min, max = opt.max, step = opt.step,
         enabled = function() return ns.SPF.Has(key) end,
         get = function()
             local v = ns.SPF.Get(key)
             if kind == "toggle" then return v == true end
+            if kind == "dropdown" then return type(v) == "string" and v or opt.default end
             return type(v) == "number" and v or opt.min
         end,
         set = function(v) ns.SPF.Set(key, v) end,
     }
+    if kind == "dropdown" then row.values = Values(opt.values, opt.order) end
+    return row
 end
 
 local function Header(text)
@@ -296,11 +300,9 @@ local function ArrowRows()
             rxpArrow = true,
             tip = "Makes RestedXP's arrow invisible, so only one arrow is shown. RestedXP keeps working behind it. Off shows it again and puts your previous RestedXP setting back.",
         }),
-        Row("nav", "rememberJourney", "toggle", "Remember your own journey", {
-            sync = "rememberJourney", enabled = spf,
-            tip = "Switches on ShortestPathForever's \"Keep journeys after a reload\", so the target switch knows your last own journey (a quest, a map click, /way) and can go back to it. Off puts your previous setting back.",
-        }),
         Note(NO_SPF, function() return not spf() end),
+        Note(L["Which RestedXP arrow ShortestPathForever shows (\"RestedXP arrow\", \"Hide RestedXP's arrow\") is set on ShortestPathForever's own settings page."],
+            function() return spf() end),
 
         Header("ARROW"),
         Row("nav", "showArrow", "toggle", "Show the BeautifulRestedXP arrow", {
@@ -350,6 +352,9 @@ local function CompassRows()
         Note(NO_SPF, function() return not spf() end),
         Header("COMPASS BAR"),
         SpfRow("compass", "toggle", "Show compass bar"),
+        SpfRow("compassWithoutJourney", "toggle", "Keep the compass visible without a journey", {
+            tip = "Shows your heading when there are no directions to follow. Requires Show the compass.",
+        }),
         SpfRow("compassScale", "slider", "Compass size (%)", { min = 50, max = 200, step = 10 }),
         SpfRow("compassBackground", "slider", "Compass background (%)", { min = 0, max = 80, step = 10 }),
         SpfRow("compassTime", "toggle", "Show the time left under the compass"),
@@ -381,6 +386,10 @@ local function JourneyRows()
         Row("spfSkin", "currentAccent", "toggle", "Current step in the accent colour", {
             enabled = skinned, tip = "Off: the current step is white.",
         }),
+        SpfRow("trackerHeight", "slider", "Journey tracker height", {
+            min = 100, max = 400, step = 20,
+            tip = "Limits the Journey section to this height; longer journeys scroll inside it.",
+        }),
     }
 end
 
@@ -393,16 +402,38 @@ local function MapRows()
             enabled = spf,
             tip = "The route, its stops and its waypoint marks take the accent colour on the minimap, the world map, the compass and the screen, instead of one colour per way of travel, and so do the boat and zeppelin lines of a hovered dock. Transport and flight master icons keep their look. Off gives ShortestPathForever's own colours back.",
         }),
-        SpfRow("mapRoutes", "toggle", "Show routes on the map"),
-        SpfRow("pins", "toggle", "Show map pins"),
+        SpfRow("mapRoutes", "toggle", "Show routes on the world map", {
+            tip = "Boat and zeppelin routes, drawn while you point at a dock.",
+        }),
+        SpfRow("pins", "toggle", "Show boats and zeppelins", { tip = "On the world map." }),
         SpfRow("mapPinScale", "slider", "Pin size (%)", { min = 25, max = 200, step = 5 }),
         SpfRow("transit", "toggle", "Show lifts and tram"),
         SpfRow("portals", "toggle", "Show portals"),
         SpfRow("mapFlightMasters", "toggle", "Show flight masters"),
         SpfRow("flightPinScale", "slider", "Flight master size (%)", { min = 25, max = 200, step = 5 }),
+        SpfRow("keepOriginalMapIcons", "toggle", "Keep original map icons when routing", {
+            tip = "Put the journey's destination pin behind the original world map icon.",
+        }),
+        Header("WALKING LINE"),
+        SpfRow("routeStyle", "dropdown", "Line style", {
+            values = { dotted = L["Dotted"], solid = L["Solid"] }, order = { "dotted", "solid" }, default = "dotted",
+            tip = "The walking line on the world map and the minimap.",
+        }),
+        SpfRow("mapLine", "toggle", "Line on the world map", {
+            tip = "Draws the walking route on the world map. With it off, the destination pin, arrow and tracker still guide you.",
+        }),
+        SpfRow("laterLegs", "toggle", "Line to later stops", {
+            tip = "Draws the legs after the current stop, faded, on the world map. Off, only the current leg and the pins stay.",
+        }),
         Header("MINIMAP"),
         SpfRow("minimapPins", "toggle", "Show minimap pins"),
         SpfRow("minimapPinScale", "slider", "Minimap pin size (%)", { min = 25, max = 200, step = 5 }),
+        SpfRow("minimapLine", "toggle", "Show minimap trail", {
+            tip = "Draws the walking route on the minimap. With it off, the destination pin, arrow and tracker still guide you.",
+        }),
+        SpfRow("minimapRouteScale", "slider", "Minimap walking route size (%)", {
+            min = 25, max = 100, step = 5, tip = "Sizes the walking dots on the minimap.",
+        }),
     }
 end
 

@@ -47,7 +47,7 @@ local stopNumber = Weak() -- SPF's numbered stop pin -> { r, g, b } SPF gave its
 local S = {
     trackerHooked = false, compassHooked = false, compassAlpha = nil, busy = false,
     centerHooked = false, painting = false, -- the compass centre's paint hook, and our own paint of it
-    minimapHooked = false, tint = nil, tinting = false, watcher = nil, wait = 0, mapLayer = nil, pinCount = nil,
+    minimapHooked = false, tint = nil, tinting = false, watcher = nil, wait = 0, mapLayer = nil, mapView = nil, pinCount = nil,
     look = nil, canvasChildren = nil, layerWalks = 0, -- the canvas walks of FindLayer
 }
 
@@ -644,8 +644,12 @@ end
 -- that waypoint is SPF's next bend and takes the tint too, the player's own waypoint keeps its gold.
 --
 -- World map: SPF keeps its pins on frames of its own, because anything written into the map taints Forever's gamepad
--- interface (SPF: UI/MapCanvas.lua). We only read the canvas's children to find SPF's pin layer, and hook SPF's pins,
--- never the map. SPF hands out no signal for new pins, so a frame of ours counts the layer's children while the map is up.
+-- interface (SPF: UI/Canvas.lua). We only read the canvas's children to find SPF's pin frames, and hook SPF's pins,
+-- never the map. SPF hands out no signal for new pins, so a frame of ours counts their children while the map is up.
+--
+-- Under cover (SPF 1.45.4, 1.50.2): the stretch of a route that runs under terrain is SPF's blue, drawn on the same lines
+-- as the rest, as are the round marks where the route goes in and comes out. The blue is left alone (CoverColor), so a
+-- cave stays a cave on the map and the minimap; only the rest of the route takes the accent.
 
 local MARK_ATLAS = {
     ["Waypoint-MapPin-Tracked"] = true, -- goal pin
@@ -680,12 +684,22 @@ local function MinimapRoute()
     if type(f) == "table" and type(f.lines) == "table" then return f end
 end
 
+-- The colour SPF gives a line under cover and the marks where it goes under or comes out: Shade in UI/Strokes.lua, a blue
+-- that is fuller and darker the deeper the route runs, 0.62 - 0.38 s, 0.86 - 0.24 s, 1 for s from 0 to 15/16. The route's
+-- own colours (gold, white, cyan 0.2/0.9/1, green, magenta, the transports) never lie on that line.
+local COVER_R, COVER_G, COVER_SLOPE = 0.62, 0.86, 0.38 / 0.24
+local function CoverColor(r, g, b)
+    if type(r) ~= "number" or type(g) ~= "number" or b ~= 1 then return false end
+    if g < 0.62 or g > 0.87 or r < 0.23 or r > 0.63 then return false end
+    return math.abs(r - (COVER_R - (COVER_G - g) * COVER_SLOPE)) < 0.02
+end
+
 local function OnLineColor(line, r, g, b, a)
     if S.tinting then return end
     local c = spfLine[line]
     c[1], c[2], c[3], c[4] = r, g, b, a
     local tint = S.tint
-    if tint then
+    if tint and not CoverColor(r, g, b) then
         S.tinting = true
         line:SetVertexColor(tint[1], tint[2], tint[3], a or 1)
         S.tinting = false
@@ -843,20 +857,33 @@ local function WatchPin(pin)
     end
 end
 
--- SPF's pin layer: canvas > SPF's frame > layer > pins, each pin naming its view, and the view its layer (UI/MapCanvas.lua
--- MapCanvas.Watch: SPF's frame holds the layer only, and every frame on the layer is a pin of a pool, with its view).
--- The canvas holds the pins of every addon, hundreds with Questie and OpenMap, and until SPF has drawn its first pin
--- the layer has none to recognise it by. So the canvas is only walked again when its number of children changed; the
--- frames found there with a few children of their own are kept as candidates, and the looks in between check only
--- those, without making a table.
-local HOST_CHILDREN = 3 -- candidates: the children of canvas frames with at most this many (SPF's frame has one)
-local candidates = setmetatable({}, { __mode = "k" }) -- possible layer -> true
+-- SPF's pin frames (UI/Canvas.lua Canvas.Watch, 1.54): canvas > SPF's frame (host) > layer > marks, and host > line. Every
+-- frame on those holds pins of a pool, each naming its view, and the view names the frames: view.layer (the journey's
+-- stops, plus the marks frame), view.marks (every other pool) and view.line (the route's line). Until 1.53 the host held
+-- the layer only, with the pins directly on it; a view without marks and line is read the same way.
+-- The canvas holds the pins of every addon, hundreds with Questie and OpenMap, and until SPF has drawn its first pin the
+-- layer has none to recognise it by (the route line's pin is made at load, so the line is the first to show). So the
+-- canvas is only walked again when its number of children changed; the frames found there with a few children of their
+-- own are kept as candidates, and the looks in between check only those, without making a table.
+local HOST_CHILDREN = 3 -- candidates: the children of canvas frames with at most this many (SPF's frame has two)
+local candidates = setmetatable({}, { __mode = "k" }) -- possible pin frame -> true
 
-local function IsSpfLayer(layer)
-    if select("#", layer:GetChildren()) == 0 then return false end
-    local pin = layer:GetChildren() -- the first one is enough (see above)
+-- The view `pin` belongs to when it names `frame` as its layer, marks or line.
+local function ViewOf(frame, pin)
     local view = type(pin) == "table" and pin.view
-    return type(view) == "table" and view.layer == layer
+    if type(view) ~= "table" or type(view.layer) ~= "table" then return nil end
+    if view.layer == frame or view.marks == frame or view.line == frame then return view end
+end
+
+-- The view when `frame` is one of SPF's pin frames: one of its first two children is a pin, or (the layer) the marks
+-- frame, whose first child is one. The marks frame is the layer's first child, so a stop pin is the second.
+local function ViewOfFrame(frame)
+    if select("#", frame:GetChildren()) == 0 then return nil end
+    local first, second = frame:GetChildren() -- the first ones are enough (see above)
+    local view = ViewOf(frame, first) or ViewOf(frame, second)
+    if view or type(first) ~= "table" or type(first.GetChildren) ~= "function" then return view end
+    if select("#", first:GetChildren()) == 0 then return nil end
+    return ViewOf(first, (first:GetChildren()))
 end
 
 local function AddCandidates(host)
@@ -868,7 +895,7 @@ local function AddCandidates(host)
     if c then candidates[c] = true end
 end
 
-local function FindLayer()
+local function FindView()
     local map = _G.WorldMapFrame
     if type(map) ~= "table" or type(map.GetCanvas) ~= "function" then return nil end
     local canvas = map:GetCanvas()
@@ -883,22 +910,40 @@ local function FindLayer()
         wipe(candidates)
         for _, host in ipairs({ canvas:GetChildren() }) do AddCandidates(host) end
     end
-    for layer in pairs(candidates) do
-        if IsSpfLayer(layer) then
+    for frame in pairs(candidates) do
+        local view = ViewOfFrame(frame)
+        if view then
             wipe(candidates)
-            return layer
+            return view
         end
     end
 end
 
+-- The children of the three frames, to see whether a pin came or went without making a table.
+local function ChildCount(frame)
+    return type(frame) == "table" and select("#", frame:GetChildren()) or 0
+end
+
+local function WatchChildren(frame, view)
+    if type(frame) ~= "table" then return end
+    for _, pin in ipairs({ frame:GetChildren() }) do
+        if pin ~= view.marks and pin ~= view.line then WatchPin(pin) end
+    end
+end
+
 local function ScanMap()
-    S.mapLayer = S.mapLayer or FindLayer()
-    local layer = S.mapLayer
-    if not layer then return end
-    local count = select("#", layer:GetChildren())
+    if not (S.mapLayer and S.mapView) then
+        local view = FindView()
+        if not view then return end
+        S.mapView, S.mapLayer = view, view.layer
+    end
+    local view = S.mapView
+    local count = ChildCount(view.layer) + ChildCount(view.marks) + ChildCount(view.line)
     if count == S.pinCount then return end
     S.pinCount = count
-    for _, pin in ipairs({ layer:GetChildren() }) do WatchPin(pin) end
+    WatchChildren(view.layer, view)
+    WatchChildren(view.marks, view)
+    WatchChildren(view.line, view)
 end
 
 local function MarkScreenPin()

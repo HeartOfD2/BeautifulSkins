@@ -424,8 +424,21 @@ local SPF_TYPE = {
     compassScale = "number", compassBackground = "number", mapPinScale = "number",
     transit = "boolean", portals = "boolean", mapFlightMasters = "boolean",
     flightPinScale = "number", minimapPinScale = "number", -- only where this SPF version has them (Write checks)
-    journeyTracker = "boolean", compassTime = "boolean", resumeJourney = "boolean",
+    journeyTracker = "boolean", compassTime = "boolean",
+    -- SPF 1.54.2: compassWithoutJourney, keepOriginalMapIcons, mapLine, minimapLine, laterLegs; routeStyle is a string
+    compassWithoutJourney = "boolean", keepOriginalMapIcons = "boolean", mapLine = "boolean", minimapLine = "boolean",
+    laterLegs = "boolean", routeStyle = "string",
+    minimapRouteScale = "number", trackerHeight = "number",
 }
+
+-- Settings that only take the values SPF offers (a string outside the list would break its line drawing).
+local SPF_CHOICES = { routeStyle = { dotted = true, solid = true } }
+
+local function Accepts(key, value)
+    if SPF_TYPE[key] == nil or type(value) ~= SPF_TYPE[key] then return false end
+    local choices = SPF_CHOICES[key]
+    return choices == nil or choices[value] == true
+end
 
 local reloadHinted = false
 
@@ -452,7 +465,7 @@ end
 -- Writes through the Settings API so SPF runs its own callbacks; without it, straight into SPF's DB plus a
 -- /reload hint. With remember, the previous value is stored once in our SavedVariables.spfBackup.
 local function Write(key, value, remember)
-    if SPF_TYPE[key] == nil or type(value) ~= SPF_TYPE[key] or not SPF.Loaded() then return false end
+    if not Accepts(key, value) or not SPF.Loaded() then return false end
     local previous = SPF.Get(key)
     if previous == value then return true end
     if remember and ns.db and previous ~= nil then
@@ -478,7 +491,7 @@ end
 
 -- Set an SPF setting on behalf of the user; deferred until combat ends (settings callbacks stay out of combat).
 function SPF.Set(key, value)
-    if SPF_TYPE[key] == nil or type(value) ~= SPF_TYPE[key] or not SPF.Loaded() then return false end
+    if not Accepts(key, value) or not SPF.Loaded() then return false end
     ns.Queue(function() Write(key, value, true) end)
     return true
 end
@@ -719,17 +732,13 @@ end)
 
 local SYNC = {
     source = SyncSource,
-    -- SPF's "Keep journeys after a reload" is what writes the player's own journey to where Targets.lua can read it
-    rememberJourney = function(nav)
-        if nav.rememberJourney ~= false then SPF.Set("resumeJourney", true) else SPF.RestoreKey("resumeJourney") end
-    end,
     showArrow = SyncArrow,
     transports = function(nav) SPF.Set("teleports", nav.transports == true) end, -- teleports only
     stepEndOnly = function(nav) SPF.Set("guideStops", nav.stepEndOnly == true) end,
     unit = function(nav) SPF.Set("metres", nav.unit == "m") end,
 }
 
--- Call after the user changed one of nav.source, showArrow, transports, stepEndOnly, unit, rememberJourney
+-- Call after the user changed one of nav.source, showArrow, transports, stepEndOnly, unit
 -- (no argument: all of them). Not called on load: SPF's values are only touched on a user change.
 function SPF.OnOptionChanged(name)
     local nav = ns.db and ns.db.nav
@@ -745,7 +754,6 @@ function SPF.OnOptionChanged(name)
             SYNC.transports(nav)
             SYNC.stepEndOnly(nav)
             SYNC.unit(nav)
-            SYNC.rememberJourney(nav)
         end
     end
     ns.RefreshAll()

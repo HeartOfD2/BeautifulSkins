@@ -385,4 +385,8 @@ ns.locales.deDE = {
     ["TomTom waypoint too"] = "Auch TomTom-Wegpunkt",
     ["Waypoint distance in meters"] = "Wegpunktentfernung in Metern",
     ["Hearthstone"] = "Ruhestein",
+    -- OpenMap 0.8.19
+    ["Highlight quest in log on click"] = "Quest bei Klick im Questlog hervorheben",
+    ["Widen the window for the quest log"] = "Fenster für das Questlog verbreitern",
+    ["Find a place on the title bar"] = "Ortssuche in der Titelleiste",
 }

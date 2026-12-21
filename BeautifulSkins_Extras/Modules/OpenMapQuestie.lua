@@ -12,7 +12,10 @@
 -- OpenMap's own icons, S.iconLevel + 5 -- the manual icons, townsfolk, stay just over the art), only while
 -- OpenMap's map is stitched and the icon sits on a pin of the world map. Nothing of OpenMap's or Questie's is replaced;
 -- frame levels of addon frames only, no Blizzard frame.
--- Hook points (Questie 12.18.0, OpenMap v0.8.17; checked by tools/openmap_contract.py, Questie next to the OpenMap folder):
+-- Not with a Questie that draws all its icons on one shared layer (12.21.0): OpenMap 0.8.19 places those through
+-- Questie.API alone and sets their levels there, and Questie's makers ask other addons to leave the icons alone. OpenMap's
+-- mod.QuestieApi() answers that API then, and this module does nothing.
+-- Hook points (Questie before the shared layer, OpenMap v0.8.19.2; checked by tools/openmap_contract.py, Questie next to the OpenMap folder):
 -- QuestieLoader:ImportModule("QuestieMap").utils.SetDrawOrder, OpenMap.MapStitch.artTop and .iconLevel, mod.IsStitched,
 -- QUESTIE_BASE 2015, ICONS_ABOVE 5 and the formula of Map/Extras.lua Lift, a map pin's .icon and .owningMap
 -- (HereBeDragons' pins on WorldMapFrame), a Questie icon's .isManualIcon.
@@ -30,6 +33,14 @@ local function Stitch()
     local om = rawget(_G, "OpenMap")
     local s = type(om) == "table" and om.MapStitch
     return type(s) == "table" and s or nil
+end
+
+-- Whether OpenMap places Questie's icons through Questie.API (Questie's shared layer): nothing for us to do then.
+local function PlacedByApi()
+    local mod = ns.OpenMap and ns.OpenMap.Mod()
+    if not (mod and type(mod.QuestieApi) == "function") then return false end
+    local ok, api = pcall(mod.QuestieApi)
+    return ok and api ~= nil and api ~= false
 end
 
 -- The icon again above OpenMap's art, as OpenMap's Lift does, while it is on a pin of OpenMap's stitched map.
@@ -58,7 +69,7 @@ end
 local hooked = false
 
 local function HookQuestie()
-    if hooked then return end
+    if hooked or PlacedByApi() then return end
     local loader = rawget(_G, "QuestieLoader")
     if type(loader) ~= "table" or type(loader.ImportModule) ~= "function" then return end
     local ok, map = pcall(loader.ImportModule, loader, "QuestieMap")
@@ -67,6 +78,8 @@ local function HookQuestie()
     hooked = true
     hooksecurefunc(utils, "SetDrawOrder", ns.Guard("openmapQuestie", Lift))
 end
+
+QM.Hook = HookQuestie
 
 -- Whether Questie's drawing is hooked (for the tests and the module's state).
 function QM.Hooked() return hooked end

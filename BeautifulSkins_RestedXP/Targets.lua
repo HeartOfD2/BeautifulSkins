@@ -4,7 +4,7 @@
 -- header button in the guide window, button in the Journey header of the tracker, Shift-click on the arrow,
 -- key bindings and /brxp target.
 -- The own journey is read from SPF's per-character SavedVariables (ShortestPathForeverCharDB.journey), which SPF
--- only writes with its "Keep journeys after a reload" setting on (option nav.rememberJourney switches it on).
+-- always writes it (since SPF 1.43.12 "Keep journeys after a reload" is no longer a setting).
 local _, ns = ...
 local L = ns.L
 
@@ -483,10 +483,11 @@ local spfArrowChecked = false
 
 ns.RegisterRefresh(function()
     if not ns.db then return end
-    -- once, after the option arrived: switch SPF's "Keep journeys after a reload" on (remembered, put back by Reset)
-    if ns.loggedIn and not ns.db.rememberJourneySynced and ns.SPF.Loaded() then
-        ns.db.rememberJourneySynced = true
-        ns.SPF.OnOptionChanged("rememberJourney")
+    -- once: drop what the removed option "Remember your own journey" left behind
+    if ns.loggedIn and not ns.db.rememberJourneyGone then
+        ns.db.rememberJourneyGone = true
+        ns.db.nav.rememberJourney, ns.db.rememberJourneySynced = nil, nil
+        if type(ns.db.spfBackup) == "table" then ns.db.spfBackup.resumeJourney = nil end
     end
     -- once per session: SPF's "Show direction arrow" on for the bends of our arrow, also when it was switched off in SPF
     if ns.loggedIn and not spfArrowChecked and ns.SPF.Loaded() then

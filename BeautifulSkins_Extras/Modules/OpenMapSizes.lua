@@ -6,7 +6,7 @@
 -- set keeps 1, to match Blizzard's badges): its pins then ignore the menu's Icon size, and so does our factor's base.
 -- Post-hooks on both put every pin of a kind with a factor at the set's base size times the factor. Questie's icons on OpenMap's
 -- map are not OpenMap's pins (HereBeDragons, Map/Extras.lua) and keep the size Questie's options give them.
--- Hook points (OpenMap v0.8.17, checked by tools/openmap_contract.py): the global OpenMap's MapStitch (ns.MapStitch),
+-- Hook points (OpenMap v0.8.19.2, checked by tools/openmap_contract.py): the global OpenMap's MapStitch (ns.MapStitch),
 -- S.AddPin, S.SetIconScale, S.GetPinSet, S.iconScale, set.iconScale, set.pins, the set keys in KINDS below and "tf_" .. key for each
 -- of mod.TOWNSFOLK (Map/Townsfolk.lua). Post-hooks on OpenMap's own table only; OpenMap's own frames, no Blizzard ones.
 local _, ns = ...

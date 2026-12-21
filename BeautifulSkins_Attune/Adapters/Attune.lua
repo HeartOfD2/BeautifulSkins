@@ -1327,8 +1327,47 @@ local LINE_LAYERS = { [2] = "done", [1] = "ready", [0] = "locked" }
 
 -- From 16001-44 Attune_ShowStepMarker shifts the fill of a dungeon or raid step 15 % toward its marker colour
 -- (orange, red) after painting the state; the state colour is read back by undoing that shift.
+-- From 16001-47 the colorblind option (Attune_DB.colorblindMode) turns "in progress" light blue and the dungeon
+-- tint purple; Attune_ProgressColor() and Attune_DungeonTintColor() return the current values (older builds: fixed).
 local MARKER_TINTS = { dungeon = { 1, 0.5, 0.05 }, raid = { 0.9, 0.15, 0.12 } }
 local MARKER_MIX = 0.15
+
+-- r, g, b from one of Attune's colour functions, or the default when it is missing or fails
+local function AttuneColor(name, d1, d2, d3)
+    local fn = _G[name]
+    if type(fn) == "function" then
+        local ok, r, g, b = pcall(fn)
+        if ok and type(r) == "number" and type(g) == "number" and type(b) == "number" then return r, g, b end
+    end
+    return d1, d2, d3
+end
+
+-- The colour table of the current mode ("ready" and the dungeon tint follow the option)
+local function CurrentNodeColors()
+    local list = {}
+    for i, entry in ipairs(NODE_COLORS) do list[i] = entry end
+    for i, entry in ipairs(list) do
+        if entry[1] == "ready" then
+            local r, g, b = AttuneColor("Attune_ProgressColor", entry[2], entry[3], entry[4])
+            list[i] = { "ready", r, g, b }
+        end
+    end
+    return list
+end
+
+local function CurrentMarkerTint(marker)
+    if marker == "dungeon" then
+        local r, g, b = AttuneColor("Attune_DungeonTintColor", unpack(MARKER_TINTS.dungeon))
+        return { r, g, b }
+    end
+    return MARKER_TINTS[marker]
+end
+
+-- Edge colour of a dungeon or raid step as Attune paints it (used by the graph skin); alpha 0.8 as in Attune
+function A.MarkerEdge(marker)
+    local tint = CurrentMarkerTint(marker)
+    if tint then return { tint[1], tint[2], tint[3], 0.8 } end
+end
 
 -- "dungeon", "raid" or nil: where the step happens (16001-44 and later)
 function A.StepMarker(step)
@@ -1370,13 +1409,14 @@ function A.NodeState(node, step)
         return "unknown"
     end
     if type(a) == "number" and a < 0.01 then return "spacer" end
+    local colors = CurrentNodeColors()
     local function Match(cr, cg, cb)
-        for _, entry in ipairs(NODE_COLORS) do
+        for _, entry in ipairs(colors) do
             if Near(cr, entry[2]) and Near(cg, entry[3]) and Near(cb, entry[4]) then return entry[1] end
         end
     end
     local state = Match(r, g, b)
-    local tint = not state and MARKER_TINTS[A.StepMarker(step)]
+    local tint = not state and CurrentMarkerTint(A.StepMarker(step))
     if tint then
         local keep = 1 - MARKER_MIX
         state = Match((r - tint[1] * MARKER_MIX) / keep, (g - tint[2] * MARKER_MIX) / keep, (b - tint[3] * MARKER_MIX) / keep)

@@ -91,8 +91,8 @@ local function StatusColor(s, T, key, tokenKey)
     return s[key] or T[s[tokenKey] or ""] or T.textDim
 end
 
--- Attune's own edge colours for a step inside a dungeon or a raid (16001-44, Attune's step marker)
-local MARKER_EDGES = { dungeon = { 1, 0.5, 0.05, 0.8 }, raid = { 0.9, 0.15, 0.12, 0.8 } }
+-- Attune's own edge colours for a step inside a dungeon or a raid (16001-44, Attune's step marker); the dungeon
+-- one follows the colorblind option (A.MarkerEdge reads Attune_DungeonTintColor)
 
 local function PaintDeco(d, T)
     if not d.state then return end
@@ -104,7 +104,7 @@ local function PaintDeco(d, T)
     else
         d.tint:Hide()
     end
-    local edge = d.hot and T.accent or MARKER_EDGES[d.marker or ""] or s.edge or T.border
+    local edge = d.hot and T.accent or A.MarkerEdge(d.marker) or s.edge or T.border
     for i = 1, 4 do Paint(d.edges[i], edge) end
     local stripe = StatusColor(s, T, "stripe", "stripeKey")
     Paint(d.stripe, stripe)

@@ -31,7 +31,6 @@ ns.DEFAULTS = {
         showArrow = true, -- off: our arrow stays hidden, e.g. when another addon such as TomTom shows the way
         source = "SPF", transports = true, stepEndOnly = false, hideRxpArrow = true,
         nextMarker = false, -- the arrow aims at the tracked map marker (SPF's next bend), whatever the journey
-        rememberJourney = true, -- SPF's "Keep journeys after a reload", which lets the target switch see your own journey
         style = "CHEVRON", scale = 0.70, color = "ACCENT", customColor = nil, alpha = 1.0,
         showDistance = true, showETA = true, showName = true, unit = "m",
         hideCombat = false, locked = true, centerLock = false, point = { "TOP", "UIParent", "TOP", 0, -120 },
@@ -133,7 +132,6 @@ function ns.ResetToDefaults()
     ns.db.nav = DeepCopy(ns.DEFAULTS.nav)
     ns.db.spfSkin = DeepCopy(ns.DEFAULTS.spfSkin)
     ns.db.rxpArrowBackup = nil
-    ns.db.rememberJourneySynced = nil -- the reset option is synced into SPF again
     if ns.SPF then ns.SPF.OnOptionChanged("showArrow") end -- SPF's direction arrow follows the reset option
     ns.RefreshAll()
 end

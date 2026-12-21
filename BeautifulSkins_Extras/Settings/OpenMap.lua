@@ -248,6 +248,7 @@ local function MapRows()
         Opt(opts, "foundOnly", { text = L["Only places you have found"] }))
     Section(rows, L["QUESTS"],
         Opt(opts, "allQuests", { text = L["Quests from every zone"] }),
+        Opt(opts, "trackOnClick", { text = L["Highlight quest in log on click"] }),
         QuestieRow())
     local function ArrowOn() return mod.db.playerArrow ~= false end
     Section(rows, L["YOU AND YOUR GROUP"],
@@ -480,6 +481,8 @@ local function WindowRows()
     Section(rows, L["MAP WINDOW"],
         Opt(opts, "windowScale", { text = L["Map size (%)"] }),
         Opt(opts, "lockWindow", { text = L["Lock the map window"] }),
+        Opt(opts, "widenForLog", { text = L["Widen the window for the quest log"] }),
+        Opt(opts, "titleSearch", { text = L["Find a place on the title bar"] }),
         Opt(opts, "fullWidth", { text = L["Full-screen map fills the width"] }),
         Opt(opts, "chatOverMap", { text = L["Chat over the full-screen map"] }),
         reset)
