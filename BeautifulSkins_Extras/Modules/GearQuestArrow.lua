@@ -3,6 +3,8 @@
 -- one of 32 frames of its arrow sheet (SetTexCoord); a post-hook turns that frame into an angle for our arrow.
 -- GearQuest's own arrow and distance text are made invisible (vertex alpha 0 / alpha 0), never removed; GearQuest's
 -- frame still takes the mouse (drag moves the tracker, the tooltip shows the hunt).
+-- Texts (GearQuest 1.5.6, Guide.lua): guide.distanceText is GearQuest's own text for "%d yards" ("123 Meter" in German, the
+-- number stays yards), "Here" and "No pin" in English, or an English zone name; guide.distance shows the translation.
 local _, ns = ...
 local L = ns.L
 local C = ns.Colors
@@ -10,6 +12,7 @@ local Skin, T = ns.Skin, ns.T
 
 local SHEET_FRAMES = 32
 local HERE = "Here"
+local YARDS_FORMAT = "%d yards" -- GearQuest's key; its language pack translates it
 local YARDS_PER_METER = 1.0936
 
 local M = ns.Modules.Register("gqArrow", { addon = "GearQuestForever", setting = "gqArrow", label = "GearQuest: arrow" })
@@ -25,6 +28,13 @@ local function GQ()
     return type(gq) == "table" and gq or nil
 end
 
+-- A hunt's name as GearQuest's own tracker shows it (ShownEntryName: in GearQuest's display language).
+function M.NameOf(gq, entry)
+    local data = gq.Data
+    return type(data.ShownEntryName) == "function" and data:ShownEntryName(entry)
+        or type(data.GetEntryDisplayName) == "function" and data:GetEntryDisplayName(entry) or nil
+end
+
 local function EntryName(id)
     if not id then return "" end
     if names[id] then return names[id] end
@@ -34,12 +44,31 @@ local function EntryName(id)
     local ok, name = pcall(function()
         local entry = data:GetEntryById(id)
         if not entry then return nil end
-        if type(data.GetEntryDisplayName) == "function" then return data:GetEntryDisplayName(entry) end
-        return entry.questName
+        return M.NameOf(gq, entry) or entry.questName
     end)
     name = ok and type(name) == "string" and name or ""
     names[id] = name
     return name
+end
+
+local yardPatterns = {} -- format -> pattern that reads its number (false = not usable)
+
+local function YardsPattern(format)
+    local pattern = yardPatterns[format]
+    if pattern == nil then
+        local escaped, count = format:gsub("%p", "%%%0"):gsub("%%%%d", "(%%d+)")
+        pattern = count == 1 and "^" .. escaped .. "$" or false
+        yardPatterns[format] = pattern
+    end
+    return pattern
+end
+
+-- The yards in GearQuest's distance text, in its display language or in English (nil: not a distance).
+local function Yards(text)
+    local gq = GQ()
+    local format = gq and type(gq.L) == "table" and gq.L[YARDS_FORMAT]
+    local pattern = type(format) == "string" and YardsPattern(format)
+    return tonumber(pattern and text:match(pattern) or text:match(YardsPattern(YARDS_FORMAT)))
 end
 
 -- GearQuest's line ("123 yards", "Here", a zone name, a dock kind) in our words and unit.
@@ -47,13 +76,17 @@ local function DistanceRow(text)
     if type(text) ~= "string" or text == "" or text == " " then return "" end
     if text == HERE then return L["Arrived"] end
     if text == "No pin" then return L["No location"] end
-    local yards = tonumber(text:match("^(%d+) yards$"))
+    local yards = Yards(text)
     if yards then
         if ns.db.arrow.unit == "m" then
             return ("%d m"):format(math.floor(yards / YARDS_PER_METER + 0.5))
         end
         return ("%d yd"):format(yards)
     end
+    -- a zone or a crossing: the words GearQuest shows
+    local label = guide and T(guide.distance)
+    local shown = label and label.GetText and label:GetText()
+    if type(shown) == "string" and not ns.IsSecret(shown) and shown ~= "" then return shown end
     return text
 end
 

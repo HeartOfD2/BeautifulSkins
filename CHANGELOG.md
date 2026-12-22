@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.29 (2026-12-22)
+
+- GearQuest 1.5.6: our arrow reads GearQuest's translated distance again, so the distance unit you chose (yards or metres)
+  works in every language; zone and hunt names, and the descriptions in the tracker column, follow GearQuest's language.
+
 ## 0.2.28 (2026-12-21)
 
 - RestedXP group window: long player names no longer run under the close button. The tabs share the row: the active

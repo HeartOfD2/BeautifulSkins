@@ -46,6 +46,7 @@ local function Describe(gq, entry)
             local line = data:VendorBoughtLine(entry)
             if line and line ~= "" then t = line end
         end
+        if type(gq.TL) == "function" then t = gq.TL(t) or t end -- GearQuest's display language, as in its own tracker
         if type(data.SanitizeText) == "function" then t = data:SanitizeText(t) or t end
         return t
     end)
@@ -53,10 +54,12 @@ local function Describe(gq, entry)
 end
 
 local function Name(gq, entry)
-    local ok, name = pcall(gq.Data.GetEntryDisplayName, gq.Data, entry)
+    local ok, name = pcall(ns.GearQuestArrow.NameOf, gq, entry)
     if ok and type(name) == "string" then return name end
     return entry.itemId and ("Item " .. entry.itemId) or "?"
 end
+
+Column.Describe, Column.Name = Describe, Name
 
 local Mix = {}
 

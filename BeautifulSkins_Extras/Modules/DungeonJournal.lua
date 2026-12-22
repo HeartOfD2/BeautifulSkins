@@ -7,7 +7,7 @@
 -- marks those itself); the gear in the header opens a small panel to pick one per boss. The symbol shows as a badge on
 -- the portrait. Out of range (/targetexact finds no one) nothing is marked and the old target comes back.
 --
--- Hook points (ForeverDungeonJournal 2.1.2, Systems\RunLogUI.lua; checked in the installed addon):
+-- Hook points (ForeverDungeonJournal 3.0.15, Systems\RunLogUI.lua; checked in the installed addon):
 --   ForeverDungeonJournal_NS (FDJ): post-hooks on FDJ.UpdateRunTracker (redraws the tracker every second) and
 --   FDJ.TrackerLootToggle (makes the tracker's loot row); FDJ.LocalizeBossName for the names in our panel.
 --   ForeverDungeonJournalRunTracker: logo, title, reset (.Icon), close, handle, timeLabel/time, xpLabel/xp,
