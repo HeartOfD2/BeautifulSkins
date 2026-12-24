@@ -1,4 +1,4 @@
--- Minimap button (own code, no library): left-click opens the options (the EllesmereUI section when it is active),
+-- Minimap button (own code, no library): left-click opens the options,
 -- right-click a menu with the quick actions of the loaded packs (open Attune, lock the arrow ...), drag moves it around
 -- the minimap edge. Position and visibility live in
 -- settings.minimap = { hide, angle }.

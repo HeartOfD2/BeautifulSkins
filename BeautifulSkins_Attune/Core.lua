@@ -51,9 +51,9 @@ function ns.OnReady(callback)
     end
 end
 
--- Our pages in the host's options (its own window or the EllesmereUI section).
-function ns.OpenOptions(pageKey, hostKey)
-    return host.OpenOptions(pageKey or "attune.look", hostKey)
+-- Our pages in the host's options window.
+function ns.OpenOptions(pageKey)
+    return host.OpenOptions(pageKey or "attune.look")
 end
 
 ---------------------------------------------------------------------------
@@ -378,9 +378,10 @@ end
 
 -- The Attune skin options back to the defaults, then a reload (every module starts fresh).
 function ns.ResetSettings()
+    -- first: the client blocks a reload from a click once anything else ran; it happens after this function
+    ReloadUI()
     wipe(ns.db.settings)
     MergeDefaults(ns.db, defaults)
-    ReloadUI()
 end
 
 function ns.AskReset()
@@ -413,10 +414,8 @@ SLASH_BEAUTIFULATTUNE1 = "/battune"
 SlashCmdList["BEAUTIFULATTUNE"] = function(msg)
     local cmd, rest = (msg or ""):match("^(%S*)%s*(.-)%s*$")
     cmd = cmd:lower()
-    if cmd == "" or cmd == "options" then
+    if cmd == "" or cmd == "options" or cmd == "eui" then -- "eui": the former section in EllesmereUI's options
         ns.OpenOptions()
-    elseif cmd == "eui" then
-        ns.OpenOptions(nil, "eui")
     elseif cmd == "attune" then
         ns.ToggleAttune()
     elseif cmd == "diag" then

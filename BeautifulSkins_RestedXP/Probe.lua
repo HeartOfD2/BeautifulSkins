@@ -80,12 +80,9 @@ local function ProbeSpfSettings(say)
     say("values: " .. table.concat(values, " "))
 end
 
--- EllesmereUI plugin/skin API (SetContentHeader exists only after the EUI window was opened once).
+-- EllesmereUI's skin API.
 local function ProbeEui(say)
-    local E = EllesmereUI or {}
-    say(("EUI RegisterPlugin %s  OpenPlugin %s  RegisterSkin %s  IsSearchPrebuild %s  SetContentHeader %s  RefreshPage %s"):format(
-        type(E.RegisterPlugin), type(E.OpenPlugin), type(E.RegisterSkin),
-        type(E.IsSearchPrebuild), type(E.SetContentHeader), type(E.RefreshPage)))
+    say(("EUI RegisterSkin %s"):format(type((EllesmereUI or {}).RegisterSkin)))
 end
 
 -- versions and the skin child addon.

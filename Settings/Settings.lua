@@ -1,17 +1,16 @@
--- Options registry and the shared pages. Options are described once as data and drawn by two renderers:
--- Settings.RenderKit (our own options window, Kit form rows) and Settings/EUIPages.lua (a section in the EllesmereUI
--- options window). The host contributes the "General" module; every loaded pack adds its own modules through
--- ns.RegisterPack(..., { modules = fn }).
+-- Options registry and the shared pages. Options are described as data and drawn by Settings.RenderKit (Kit form rows)
+-- in our own options window. The host contributes the "General" module; every loaded pack adds its own modules through
+-- ns.RegisterPack(..., { modules = fn }). In the suite Sorted() below puts their pages under headings by topic.
 -- A module is { key, title, desc, pages = { { key, label, rows = function() -> rows } } }; page keys are unique over
 -- all modules (packs prefix theirs).
--- Row types (all may carry tip; cond = function() -> bool, evaluated when the page is built; only = "standalone" | "eui"
--- for rows that belong to one host; enabled = function() -> bool dims and locks the row while false):
+-- Row types (all may carry tip; cond = function() -> bool, evaluated when the page is built; enabled = function() -> bool
+-- dims and locks the row while false):
 --   header { text }                               toggle { text, get, set }
 --   slider { text, min, max, step, get, set }     dropdown { text, values() -> labels, order, get, set }
 --   button { text, onClick }                      color { text, get() -> r, g, b, set(r, g, b) }
 --   palette { text, colors, get() -> r, g, b | nil, set(r, g, b) }    text { text or get() -> text }
 --   preview { text }  sample sentence in the chosen font
---   themes { text, get, set }  every theme as a card (our own window only; EllesmereUI's keeps a dropdown)
+--   themes { text, get, set }  every theme as a card
 --   custom { height, build(parent) -> frame with :Update() }  a pack's own drawing (arrow preview ...)
 -- refresh = true: other rows may show a changed value afterwards (renderers re-read the page).
 local _, ns = ...
@@ -31,15 +30,6 @@ Settings.Reload = Reload
 -- Shared row sets (host module)
 ---------------------------------------------------------------------------
 
-local function ThemeValues()
-    local values, order = {}, {}
-    for i, theme in ipairs(Theme.List()) do
-        values[theme.key] = theme.label
-        order[i] = theme.key
-    end
-    return values, order
-end
-
 local function LanguageValues()
     return { auto = L["Automatic"], enUS = "English", deDE = "Deutsch" }, { "auto", "enUS", "deDE" }
 end
@@ -54,11 +44,7 @@ end
 function Settings.AppearanceRows()
     return {
         { type = "header", text = L["APPEARANCE"] },
-        -- our own window shows every theme as a card; EllesmereUI's window keeps its dropdown
-        { type = "themes", text = L["Theme"], get = Theme.Current, only = "standalone",
-            set = function(key) Theme.Set(key) end, refresh = true,
-            tip = L["Look of our own windows and of the skinned windows that follow a theme (Attune)."] },
-        { type = "dropdown", text = L["Theme"], values = ThemeValues, get = Theme.Current, only = "eui",
+        { type = "themes", text = L["Theme"], get = Theme.Current,
             set = function(key) Theme.Set(key) end, refresh = true,
             tip = L["Look of our own windows and of the skinned windows that follow a theme (Attune)."] },
         { type = "dropdown", text = L["Font"], values = function() return ns.Fonts.Values() end,
@@ -119,16 +105,7 @@ local function GeneralRows()
             end,
             tip = ns.HasEUI() and L["Automatic uses the EllesmereUI language when it is installed, else the language of the game."]
                 or L["Automatic uses the language of the game."] },
-        { type = "header", text = L["INTEGRATION"] },
-        { type = "toggle", text = L["Integrate into EllesmereUI"], cond = ns.HasEUI,
-            get = function() return s.integrateEUI ~= false end,
-            set = function(value)
-                s.integrateEUI = value and true or false
-                ns.Say(L["The EllesmereUI integration changes after a reload (/reload)."])
-            end,
-            tip = L["Adds our section to the EllesmereUI options window; the slash command and the minimap button open it there. Off: our own window. Takes effect after a reload."] },
-        { type = "text", cond = function() return not ns.HasEUI() end,
-            text = L["Without EllesmereUI every option lives in this window. With EllesmereUI installed the same pages can also appear in its options window."] },
+        { type = "header", text = L["MINIMAP"] },
         { type = "toggle", text = L["Show the minimap button"],
             get = function() return not s.minimap.hide end,
             set = function(value)
@@ -153,11 +130,6 @@ local function InfoRows()
         { type = "button", text = L["Print the state to the chat"], onClick = function() ns.PrintStatus() end },
         { type = "header", text = L["COMMANDS"] },
         { type = "text", get = function() return table.concat(ns.CommandLines(), "\n") end },
-        { type = "button", text = L["Open in EllesmereUI"], only = "standalone",
-            cond = function() return ns.hosts.eui ~= nil end,
-            onClick = function()
-                if ns.OpenOptions(nil, "eui") and ns.Options then ns.Options.Hide() end
-            end },
         { type = "text", text = L["Unofficial skins. Not affiliated with the authors of the skinned addons or of EllesmereUI."] },
     }
 end
@@ -170,13 +142,58 @@ local function HostModule()
     return { key = "General", title = L["General"], desc = L["Look, language, packs and information."], pages = {
         { key = "appearance", label = L["Appearance"], rows = Settings.AppearanceRows },
         { key = "themeeditor", label = L["Theme editor"], rows = Settings.ThemeEditorRows },
-        { key = "general", label = L["Language & integration"], rows = GeneralRows },
+        { key = "general", label = L["Basics"], rows = GeneralRows },
         { key = "info", label = L["Info"], rows = InfoRows },
     } }
 end
 
--- Every module in sidebar order: General first, then the loaded packs in package order. Built at call time (the
--- locale is final only after ADDON_LOADED).
+-- The suite's menu by topic, over all packs: heading by heading, page by page; whose = the page's name starts with that
+-- of its addon ("Attune: Look"). A page not named here stays under the heading of its own module, behind these.
+local function Menu()
+    return {
+        { key = "General", title = L["General"], desc = L["Look, language, packs and information."],
+            "appearance", "themeeditor", "extras.skins", "general", "info" },
+        { key = "Navigation", title = L["Navigation"], desc = L["One arrow to the next waypoint, and what shows the way."],
+            "nav.targets", "nav.arrow", "nav.map", "nav.compass", "extras.waypoint" },
+        { key = "Quests", title = L["Quests & tracker"], desc = L["Windows and lists that tell what to do next."],
+            whose = { RXPGuide = true, Attune = true },
+            "rxp.general", "rxp.fonts", "rxp.colors", "attune.look", "attune.search", "attune.parts",
+            "extras.gearquest", "extras.dungeonjournal", "extras.skillup" },
+        { key = "Chat", title = L["Chat"], desc = L["Whisper Messenger's window and its button in the chat."],
+            "extras.whisper" },
+    }
+end
+
+local function Sorted(modules)
+    local found, taken, list = {}, {}, {}
+    for _, module in ipairs(modules) do
+        for _, page in ipairs(module.pages) do found[page.key] = { page = page, module = module } end
+    end
+    for _, group in ipairs(Menu()) do
+        local pages = {}
+        for _, key in ipairs(group) do
+            local from = found[key]
+            if from then
+                taken[key] = true
+                local label = from.page.label
+                if group.whose and group.whose[from.module.key] then label = from.module.title .. ": " .. label end
+                pages[#pages + 1] = { key = key, label = label, rows = from.page.rows }
+            end
+        end
+        if pages[1] then list[#list + 1] = { key = group.key, title = group.title, desc = group.desc, pages = pages } end
+    end
+    for _, module in ipairs(modules) do
+        local rest = {}
+        for _, page in ipairs(module.pages) do
+            if not taken[page.key] then rest[#rest + 1] = page end
+        end
+        if rest[1] then list[#list + 1] = { key = module.key, title = module.title, desc = module.desc, pages = rest } end
+    end
+    return list
+end
+
+-- Every module in sidebar order. A single package shows General first, then its packs in package order. Built at call
+-- time (the locale is final only after ADDON_LOADED).
 function Settings.Modules()
     local list = { HostModule() }
     for _, entry in ipairs(ns.Packs.Loaded()) do
@@ -189,7 +206,7 @@ function Settings.Modules()
             end
         end
     end
-    return list
+    return P.yieldTo and list or Sorted(list)
 end
 
 -- page, module of a page key (nil when unknown).
@@ -205,20 +222,13 @@ end
 -- The first page of the first module (the page a fresh window opens on).
 function Settings.FirstPage()
     local modules = Settings.Modules()
-    -- with exactly one pack (a single package) its own first page is the natural start
-    local start = modules[2] and #ns.Packs.order == 1 and modules[2] or modules[1]
+    -- in a single package the first page of its skin is the natural start
+    local start = modules[2] and P.yieldTo and modules[2] or modules[1]
     return start.pages[1].key
 end
 
-local function Allowed(row, host)
-    if row.only and row.only ~= host then return false end
-    if row.cond and not row.cond() then return false end
-    return true
-end
-
--- Rows of a page for a host ("eui" | "standalone"); rows whose cond fails or that belong to the other host are left out.
-function Settings.Rows(page, host)
-    host = host or "standalone"
+-- Rows of a page; rows whose cond fails are left out.
+function Settings.Rows(page)
     if not (page and page.rows) then return {} end
     local ok, made = pcall(page.rows)
     if not ok then
@@ -227,7 +237,7 @@ function Settings.Rows(page, host)
     end
     local rows = {}
     for _, row in ipairs(made) do
-        if Allowed(row, host) then rows[#rows + 1] = row end
+        if not row.cond or row.cond() then rows[#rows + 1] = row end
     end
     return rows
 end
@@ -243,7 +253,7 @@ function Settings.Tip(row)
 end
 
 ---------------------------------------------------------------------------
--- Standalone renderer (Kit form rows in a scroll area)
+-- Renderer (Kit form rows in a scroll area)
 ---------------------------------------------------------------------------
 
 local PAD_X, GAP_Y = 6, 2

@@ -17,7 +17,6 @@ local PANEL_NAME = "BeautifulRestedXPPlacement" -- global name: ESC closes frame
 local PANEL_W, PANEL_H = 420, 112
 local PARTY_W, PARTY_H = 265, 105 -- the group window's size when RXP makes it (GuideWindow.lua); its tabs sit above that
 local BOX_MIN_W, BOX_MIN_H = 100, 40 -- a step box has no fixed size; never smaller than this (room for the label)
-local TAB_PAD = 16 -- RXP sets a tab as wide as its label plus 16
 local CENTER = { item = { 0, 140 }, target = { 0, 200 }, party = { 0, 0 } } -- offsets from the screen centre of a free placeholder
 
 local S = {
@@ -114,7 +113,6 @@ local function Paint(h, c)
         ns.SetFont(h.tabText, c.path, 12, c.flags)
         h.tabText:SetText(PlayerName())
         h.tabText:SetTextColor(1, 1, 1, 1)
-        h.tab:SetWidth(math.ceil(h.tabText:GetStringWidth()) + TAB_PAD)
         h.bar:SetColorTexture(c.ar, c.ag, c.ab, 1)
     end
 end
@@ -144,10 +142,11 @@ local function NewHolder(key, kind, label)
     if kind == "party" then
         local tab = CreateFrame("Frame", nil, frame)
         tab:SetHeight(PS.TAB_H)
-        tab:SetPoint("BOTTOMLEFT", frame, "TOPLEFT", 0, 0)
+        tab:SetPoint("BOTTOMLEFT", frame, "TOPLEFT", 0, 0) -- the header row runs over the whole width
+        tab:SetPoint("BOTTOMRIGHT", frame, "TOPRIGHT", 0, 0)
         h.tab = tab
         h.tabText = tab:CreateFontString(nil, "OVERLAY")
-        h.tabText:SetPoint("CENTER", tab, "CENTER", 0, 0)
+        h.tabText:SetPoint("LEFT", tab, "LEFT", 10, -1)
         ns.SetFont(h.tabText, STANDARD_TEXT_FONT, 12, "")
         h.bar = tab:CreateTexture(nil, "OVERLAY", nil, 3)
         h.bar:SetPoint("TOPLEFT", tab, "TOPLEFT", 0, 0)

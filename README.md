@@ -14,25 +14,52 @@ loaded and stays silent otherwise, so install only the addons you use.
 > Whisper Messenger, Waypoint UI, OpenMap or EllesmereUI. The skinned addons are installed separately. EllesmereUI is optional. No code, graphics or
 > texts from these addons are included.
 
-![gearquest tracker arrow](docs/screenshots/01-gearquest-tracker-arrow.png)
+![target list](docs/screenshots/01-target-list.png)
 
-![gearquest window](docs/screenshots/02-gearquest-window.png)
+![dotted route](docs/screenshots/02-dotted-route.png)
 
-![attune window](docs/screenshots/03-attune-window.png)
+![arrow ring](docs/screenshots/03-arrow-ring.png)
 
-![restedxp guide window](docs/screenshots/04-restedxp-guide-window.jpg)
+![arrow pill](docs/screenshots/04-arrow-pill.png)
 
-![restedxp journey and compass](docs/screenshots/05-restedxp-journey-and-compass.jpg)
+![arrow transport](docs/screenshots/05-arrow-transport.png)
 
-![themes](docs/screenshots/06-themes.png)
+![options targets](docs/screenshots/06-options-targets.png)
 
-![theme editor](docs/screenshots/07-theme-editor.png)
+![options arrow](docs/screenshots/07-options-arrow.png)
 
 ![openmap menu](docs/screenshots/08-openmap-menu.png)
 
-![openmap look](docs/screenshots/09-openmap-look.png)
+![options openmap](docs/screenshots/09-options-openmap.png)
 
-![openmap pins and quill](docs/screenshots/10-openmap-pins-and-quill.png)
+![attune window](docs/screenshots/10-attune-window.png)
+
+![restedxp guide](docs/screenshots/11-restedxp-guide.png)
+
+![tracker column](docs/screenshots/12-tracker-column.png)
+
+![gearquest hunts](docs/screenshots/13-gearquest-hunts.png)
+
+![themes](docs/screenshots/14-themes.png)
+
+![theme light](docs/screenshots/15-theme-light.png)
+
+![theme parchment](docs/screenshots/16-theme-parchment.png)
+
+![theme editor](docs/screenshots/17-theme-editor.png)
+
+## One arrow
+
+One **navigation arrow** for everything, always aimed at the next waypoint on the way to your target.
+
+- **Targets:** the step of RestedXP Guides, the quest you track, your corpse, a pin on the map, or whatever you pick from
+  the **target list** under the arrow: places of the guide's step, tracked quests, GearQuest hunts, Forever Dungeon Journal,
+  Blackthornes Tradeskills and BeautifulUnitscan, each with its distance. "Automatic" gives the lead back to the guide.
+- **Route:** planned by **ShortestPathForever** or **PathLab**, you choose which; without either the arrow points straight
+  at the target. The other addons' own arrows stay hidden meanwhile and come back when you switch ours off.
+- **PathLab** next to it: the distance to the next corner on the arrow, and its line as dots on the world map or minimap.
+- **In the world:** the next waypoint is marked by Waypoint UI, or by the game's own marker in your colour and size.
+- Four styles (Chevron, Ring, Pill, Classic), distance, arrival time, name, and boats, zeppelins and portals on the way.
 
 ## Skins
 
@@ -40,17 +67,16 @@ loaded and stays silent otherwise, so install only the addons you use.
   NPCs, items, zones) and a **zoom bar** from 10 to 150 %. Its second window, **Attune: Next**, gets the same look, and
   two header buttons switch that window on and off and open Attune's own options. Attune keeps doing all the work.
 - **RestedXP Guides** – the guide window in a compact, flat look (header with step counter, progress bar, current step
-  and upcoming steps), pinned item and target boxes, and a **navigation arrow** fed by ShortestPathForever with
-  distance, arrival time and transport states; ShortestPathForever's journey and compass in the same look.
+  and upcoming steps), pinned item and target boxes, and the group's steps window in the same look.
+- **ShortestPathForever** – the route on the maps, its journey in the tracker column and its compass in your accent colour.
 - **GearQuest Forever**
   - **Tracker** in the look of the EllesmereUI quest tracker: accent heading with a divider, background, readable hunt
     names and descriptions, flat "Enable Guide" boxes.
   - **Or one tracker for everything:** the hunts as a section of the Forever tracker column, together with Shortest Path
     Forever's journey and SkillUp's reagents (left click: arrow on/off, right click: open the hunt).
   - **Arrow** with four styles (Chevron, Ring, Pill, Classic), colour by accent, by direction or your own colour, size,
-    yards or metres, the distance and the hunt's name. Above the tracker or free and movable. With RestedXP Guides and
-    Shortest Path Forever your hunts run as journeys on the **same arrow** as the guide, and one switch goes back and
-    forth between the two.
+    yards or metres, the distance and the hunt's name. Above the tracker or free and movable. With the navigation arrow
+    on, your hunts run on that **same arrow**, and one switch goes back and forth between hunt and guide.
   - **Window**: dark flat panels instead of metal edges and parchment, flat buttons, check boxes and scroll bars, light
     text, the accent instead of the classic gold. Item quality colours stay.
   - **Popups and toasts**: the upgrade bar at the character panel, "Hunt obtained" and the portrait guide's bubble.
@@ -63,7 +89,7 @@ loaded and stays silent otherwise, so install only the addons you use.
 - **Waypoint UI** – waypoint, beam, pinpoint and navigator arrow in the accent colour, the texts in the EllesmereUI font.
   Or keep Waypoint UI's quest state colours.
 - **OpenMap** – a new map menu instead of OpenMap's own: the place search on top, one row of quick buttons (find me,
-  quest log, pins, quill, report a problem, what's new) and every setting sorted into eight clear pages with switches,
+  quest log, pins, quill, report a problem, what's new) and every setting sorted into clear pages with switches,
   sliders and choices; settings that depend on another are greyed until they apply. The same pages are in the
   BeautifulSkins options. **Map pins** and the **quill** can each be switched off completely, and on again with
   everything you had.
@@ -74,11 +100,10 @@ Thirteen themes (Standard, Graphite, Midnight, Frost, Nord, Emerald, Ember, High
 Classic and, with EllesmereUI, EllesmereUI) with a gallery, a **theme editor** for your own themes (every colour free,
 live contrast check, export and import as a code), bundled fonts (Inter, Fira Sans, Barlow) or the game font, and an
 accent colour from the theme, your class or your own choice. All options live in one window: General (appearance,
-language, minimap button, skins) and one section per skin.
+theme editor, skins, language), Navigation, Quests & tracker, Chat and OpenMap.
 
-With **EllesmereUI** (optional) the skins follow its accent colour (live), font and language, and the options appear as
-a section "Beautiful Skins" in EllesmereUI's options window (can be switched off). Without it, BeautifulSkins opens its
-own window. Settings of BeautifulAttune and EUI RestedXP Skin are taken over on the first start; switch those addons off
+With **EllesmereUI** (optional) the skins follow its accent colour (live), font and language; the options stay in our own
+window. Settings of BeautifulAttune and EUI RestedXP Skin are taken over on the first start; switch those addons off
 afterwards.
 
 ## Commands
@@ -88,14 +113,15 @@ afterwards.
 - `/bskins minimap` – show or hide the minimap button
 - `/bskins reset` – reset all settings
 - `/battune` – Attune skin (`/battune diag` for bug reports)
-- `/brxp` – RestedXP skin (`/brxp lock`, `/brxp target`, `/brxp probe` for bug reports)
+- `/brxp` – RestedXP skin (`/brxp probe` for bug reports)
+- `/bnav` – navigation (`/bnav list` target list, `/bnav target`, `/bnav lock`, `/bnav debug` for bug reports)
 
 Each skin can be switched off on its own (takes effect after `/reload`).
 
 ## Install
 
-Install it through CurseForge, or copy the folders `BeautifulSkins`, `BeautifulSkins_Extras`, `BeautifulSkins_Attune`
-and `BeautifulSkins_RestedXP` into `World of Warcraft\_forever_\Interface\AddOns` (WoW: Forever). Restart the game after
+Install it through CurseForge, or copy the folders `BeautifulSkins`, `BeautifulSkins_Extras`, `BeautifulSkins_Attune`,
+`BeautifulSkins_RestedXP` and `BeautifulSkins_Navigation` into `World of Warcraft\_forever_\Interface\AddOns` (WoW: Forever). Restart the game after
 adding folders.
 
 ## Languages

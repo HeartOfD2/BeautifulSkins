@@ -8,6 +8,10 @@
 -- when no equal or newer version exists): we hook the methods of the instances once they exist. AceGUI recycles
 -- widgets, tabs and step items, so every pass looks at what exists now; the objects we touched are remembered in weak
 -- tables, and switching the skin off gives them back to RXP's own repaint.
+-- Header: RXP shows one tab per player. We show the active one only, stretched over the row above the window; a click on it
+-- opens the list of players (Kit.OpenMenu). It stays RXP's button, so moving, saving and RXP's right-click menu still work.
+-- Height: the group window is always as high as its steps. RXP does that only until the grip is pulled once (then its
+-- profile keeps activePartyStepsV2AutoSize = false for good); with our skin the grip sets the width.
 -- Docking: the window sits on one edge of RXPFrame (guide.partyEdge / guide.partyAlong, the distance from the top of the
 -- window, tabs included; never the top edge, where RXP's step list sits), found again after every move; RXP saves the
 -- anchor itself. Dropped next to an edge it docks there (docking on), dropped far away it moves freely (docking off). Nothing is protected here, but a
@@ -17,8 +21,10 @@ local addonName, ns = ...
 local K = ns.GuideSkin.Kit -- shared with GuideSkin.lua: flat boxes, colours, docking helpers
 
 local TAB_ACTIVE_H = 24 -- RXP's active tab height (Core.lua activeTabHeight): the strip above the frame that counts as part of the window
-local TAB_PAD = 16 -- RXP sets a tab as wide as its label plus 16
-local CLOSE = 22 -- our close button: as high as an inactive tab
+local CLOSE = 24 -- our close button: as high as the header row
+local HEADER_GAP = 2 -- between the header row and the close button
+local CHROME_H = 19 -- RXP's OnHeightSet: 5 px above and 14 px (the footer) below the steps
+local MIN_H = 60 -- never lower than this
 local PARTY_NAME = "RXPActivePartyStepsFrame" -- RXP's global name of the group window (position key of its settings)
 local EDGES = { BOTTOM = true, LEFT = true, RIGHT = true } -- not TOP: RXP's step list sits above the guide window
 local ORDER = { -- the saved edge first, then where the window goes when the screen or the step boxes leave no room
@@ -34,7 +40,7 @@ local items = setmetatable({}, { __mode = "k" })
 local cards = setmetatable({}, { __mode = "k" })
 local S = {
     applying = false, reported = false, dragging = nil, placeQueued = false, skinned = false,
-    hooks = {}, skins = 0, placed = 0, drops = 0, undocks = 0, unpins = 0, dragFrom = nil, sizing = false,
+    menuOwner = nil, fitting = false, hooks = {}, skins = 0, placed = 0, drops = 0, undocks = 0, unpins = 0, dragFrom = nil, sizing = false,
 }
 
 local function P(object)
@@ -248,24 +254,34 @@ local function RestoreFooter(widget)
     end
 end
 
-local function PaintTab(tab, active, c)
+-- The tab of the player on show, as the header row of the window: name on the left, the arrow of a list on the right while
+-- there is somebody else to choose. RXP anchors the tabs again in SetTabs and measures them in RefreshTabTheme; both are
+-- hooked, so this runs after them.
+local function PaintHeader(widget, tab, choice, c)
     local d = P(tab)
     tabs[tab] = true
     MuteBackdrop(tab, true)
+    tab:ClearAllPoints()
+    tab:SetPoint("BOTTOMLEFT", widget.frame, "TOPLEFT", 0, 0)
+    tab:SetPoint("BOTTOMRIGHT", widget.frame, "TOPRIGHT", -(CLOSE + HEADER_GAP), 0)
+    tab:SetHeight(TAB_ACTIVE_H)
+    if not d.arrow then d.arrow = ns.Kit.Glyph(tab, "down", 10, "textDim") end
+    d.arrow:ClearAllPoints()
+    d.arrow:SetPoint("RIGHT", tab, "RIGHT", -9, -1)
+    d.arrow:SetShown(choice)
     local text = tab.text
     if text then
         SetFace(text, c)
-        text:SetWidth(0) -- unlimited, so the full label is measured (FitTabs may have narrowed it)
-        local width = math.ceil(text:GetStringWidth())
-        d.natural = width + TAB_PAD
-        text:SetWidth(width) -- RXP's own measurements, redone for our font
-        tab:SetWidth(width + TAB_PAD)
-        text:SetTextColor(1, 1, 1, active and 1 or 0.55)
+        text:ClearAllPoints()
+        text:SetPoint("LEFT", tab, "LEFT", 10, -1)
+        text:SetPoint("RIGHT", tab, "RIGHT", choice and -26 or -10, -1) -- a longer name is cut with "..."
+        text:SetJustifyH("LEFT")
+        text:SetTextColor(1, 1, 1, 1)
+        d.header = true
     end
     local fr, fg, fb, k = Tint(c)
-    local box = K.Box(tab)
-    local lift = active and k + 0.05 or 0
-    K.PaintBox(box, ns.Mix(c.bgR, fr, lift), ns.Mix(c.bgG, fg, lift), ns.Mix(c.bgB, fb, lift),
+    local lift = k + 0.05
+    K.PaintBox(K.Box(tab), ns.Mix(c.bgR, fr, lift), ns.Mix(c.bgG, fg, lift), ns.Mix(c.bgB, fb, lift),
         math.max(c.alpha, 0.85), c.border and 1 or nil, 1, 1, 0.08)
     if not d.bar then
         d.bar = tab:CreateTexture(nil, "OVERLAY", nil, 3)
@@ -273,70 +289,70 @@ local function PaintTab(tab, active, c)
         d.bar:SetPoint("TOPRIGHT", tab, "TOPRIGHT", 0, 0)
         d.bar:SetHeight(2)
     end
-    if active then
-        d.bar:SetColorTexture(Mark(c))
-        d.bar:Show()
-    else
-        d.bar:Hide()
-    end
+    d.bar:SetColorTexture(Mark(c))
+    d.bar:Show()
+    tab:Show()
 end
 
--- RXP chains the tabs from 18 px in, each as wide as its label, without a limit: long names ran under our close
--- button at the right end of the tab row. The tabs share the row's room: the active one keeps its full label while
--- the others can still show MIN_TAB, the others split the rest evenly (labels cut with "...").
-local TAB_LEFT, TAB_GAP, MIN_TAB = 18, 3, 40 -- RXP's SetTabs: first tab 18 px in, 3 px between tabs
+-- The players of the window in RXP's order (its last SetTabs; by name while we have not seen one).
+local function Players(widget)
+    local buttons, list = widget.tabButtons or {}, {}
+    local known = {}
+    for _, player in ipairs(P(widget).order or {}) do
+        if buttons[player] and not known[player] then
+            known[player] = true
+            list[#list + 1] = player
+        end
+    end
+    local rest = {}
+    for player in pairs(buttons) do if not known[player] then rest[#rest + 1] = player end end
+    table.sort(rest)
+    for _, player in ipairs(rest) do list[#list + 1] = player end
+    return list
+end
 
-local function FitTabs(widget)
-    local frame = widget.frame
-    if not frame then return end
-    local list, active = {}, nil
-    for _, tab in pairs(widget.tabButtons or {}) do
-        local d = pd[tab]
-        if tab.rxpPlayer and tab:IsShown() and d and d.natural then
-            list[#list + 1] = tab
-            if widget.activeTab == tab.rxpPlayer then active = tab end
-        end
+local function SkinHeader(widget, c)
+    local players, buttons = Players(widget), widget.tabButtons or {}
+    local shown = buttons[widget.activeTab or false] or buttons[players[1] or false]
+    for _, player in ipairs(players) do
+        if buttons[player] ~= shown then buttons[player]:Hide() end
     end
-    local n = #list
-    if n == 0 then return end
-    local room = (frame:GetWidth() or 0) - TAB_LEFT - CLOSE - 4 - TAB_GAP * (n - 1)
-    local total = 0
-    for _, tab in ipairs(list) do total = total + pd[tab].natural end
-    local widths = {}
-    if total <= room then
-        for _, tab in ipairs(list) do widths[tab] = pd[tab].natural end
-    else
-        local others = active and n - 1 or n
-        local left = room
-        if active then
-            widths[active] = math.max(MIN_TAB, math.min(pd[active].natural, room - others * MIN_TAB))
-            left = room - widths[active]
-        end
-        -- even split of the rest; a tab that needs less gives its share to the others
-        local rest = {}
-        for _, tab in ipairs(list) do if tab ~= active then rest[#rest + 1] = tab end end
-        table.sort(rest, function(a, b) return pd[a].natural < pd[b].natural end)
-        for i, tab in ipairs(rest) do
-            local share = math.floor(left / (#rest - i + 1))
-            widths[tab] = math.max(MIN_TAB, math.min(pd[tab].natural, share))
-            left = left - widths[tab]
-        end
+    if shown then PaintHeader(widget, shown, #players > 1, c) end
+end
+
+-- The list of players under the header. The choice goes the way of RXP's own tab click.
+local function OpenPlayers(widget, anchor)
+    local players = Players(widget)
+    if #players < 2 then return end
+    local entries = {}
+    for i, player in ipairs(players) do
+        entries[i] = { text = player, checked = player == widget.activeTab, func = function()
+            S.menuOwner = nil
+            if not (widget.tabButtons and widget.tabButtons[player]) then return end -- left the group meanwhile
+            widget:SetActiveTab(player)
+            widget:Fire("OnTabSelected", player)
+        end }
     end
-    for _, tab in ipairs(list) do
-        local w = widths[tab]
-        tab:SetWidth(w)
-        if tab.text then tab.text:SetWidth(math.max(1, w - TAB_PAD)) end
-    end
+    S.menuOwner = widget
+    ns.Kit.OpenMenu(anchor, entries)
 end
 
 local function ReleaseTab(tab)
     local d = pd[tab]
     if not d then return end
     MuteBackdrop(tab, false)
-    local box = K.Box(tab)
-    K.PaintBox(box)
+    K.PaintBox(K.Box(tab))
     if d.bar then d.bar:Hide() end
-    ForgetFace(tab.text)
+    if d.arrow then d.arrow:Hide() end
+    local text = tab.text
+    if text and d.header then -- RXP's anchor (Core.lua, SetTabs); unlimited, so RXP measures the full name
+        text:ClearAllPoints()
+        text:SetPoint("CENTER", tab, 0, -1)
+        text:SetJustifyH("CENTER")
+        text:SetWidth(0)
+        d.header = nil
+    end
+    ForgetFace(text)
 end
 
 -- One step item of the group window (RXPV2ActivePartyStepItem): the card in the tint of the guide's current step and
@@ -610,6 +626,69 @@ local function HookDrag(region, widget)
     region:HookScript("OnMouseUp", function() DragStop(widget) end)
 end
 
+-- RXP moves the window with its tabs, so a click counts only when the window stayed where it was. Measured in OnMouseUp,
+-- before the docking snaps it, or in OnClick when that comes first.
+local function HookHeader(tab, widget)
+    local d = P(tab)
+    if d.clickHooked then return end
+    d.clickHooked = true
+    local function Moved()
+        local x, y = Corner(widget.frame)
+        if not (x and d.pressX) then return false end
+        return math.abs(x - d.pressX) >= MOVED or math.abs(y - d.pressY) >= MOVED
+    end
+    tab:HookScript("OnMouseDown", function()
+        d.pressX, d.pressY = Corner(widget.frame)
+        d.moved = nil
+    end)
+    tab:HookScript("OnMouseUp", function() d.moved = Moved() end)
+    tab:HookScript("OnClick", function(_, button)
+        if button == "RightButton" or not P(widget).skinned then return end
+        local moved = d.moved
+        if moved == nil then moved = Moved() end
+        if moved then return end
+        local ok, err = pcall(OpenPlayers, widget, tab)
+        if not ok then Report(err) end
+    end)
+end
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- Height
+
+local function ActiveContainer(widget)
+    local containers = widget.playerContainers
+    return type(containers) == "table" and widget.activeTab ~= nil and containers[widget.activeTab] or nil
+end
+
+-- The group window as high as the steps on show (not while the grip is held; the report keeps its own size).
+local function FitHeight(widget)
+    if S.sizing or S.fitting or widget ~= Current() or not P(widget).skinned then return end
+    local container = ActiveContainer(widget)
+    local content = type(container) == "table" and container.content
+    if not (content and widget.frame and type(widget.SetHeight) == "function") or Locked(widget.frame) then return end
+    local height = content:GetHeight()
+    if not (height and height > 0) then return end
+    local want = math.max(math.ceil(height) + CHROME_H, MIN_H)
+    if math.abs(widget.frame:GetHeight() - want) < 0.5 then return end
+    S.fitting = true
+    local ok, err = pcall(widget.SetHeight, widget, want)
+    S.fitting = false
+    if not ok then Report(err) end
+end
+
+-- RXP's scroll frame lays its steps out again on its own (next frame, when its bar comes or goes). It is recycled by
+-- AceGUI, so the hook asks each time whether it is the one on show.
+local function HookContainer(container)
+    if type(container) ~= "table" or type(container.LayoutFinished) ~= "function" then return end
+    local d = P(container)
+    if d.hooked then return end
+    d.hooked = true
+    hooksecurefunc(container, "LayoutFinished", function()
+        local widget = Current()
+        if widget and ActiveContainer(widget) == container then FitHeight(widget) end
+    end)
+end
+
 -- ---------------------------------------------------------------------------------------------------------------
 -- Skin and restore
 
@@ -656,22 +735,24 @@ local function Skin(widget)
     SkinSizer(widget, c)
 
     for _, tab in pairs(widget.tabButtons or {}) do
-        if tab.rxpPlayer then PaintTab(tab, widget.activeTab == tab.rxpPlayer, c) end
+        HookHeader(tab, widget) -- before HookDrag: its OnMouseUp docks the window
         HookDrag(tab, widget)
     end
-    FitTabs(widget)
+    SkinHeader(widget, c)
     if IsReport(widget) then
         ForCards(function(card) SkinCard(card, c) end)
     else
         ForItems(widget, function(item)
             if type(item) == "table" and SkinItem(item, c) then changed = true end
         end)
+        for _, container in pairs(widget.playerContainers or {}) do HookContainer(container) end
     end
 
     P(widget).skinned = true
     S.skinned = true
     S.skins = S.skins + 1
     if changed and widget.RefreshActiveContent then pcall(widget.RefreshActiveContent, widget) end
+    FitHeight(widget)
     Place(widget)
 end
 
@@ -687,10 +768,17 @@ local function Release(widget)
     RestoreSizer(widget)
 end
 
+-- RXP's tab row again: its own SetTabs shows, chains and measures the tabs.
+local function RestoreTabs(widget)
+    local players = Players(widget)
+    if #players > 0 and type(widget.SetTabs) == "function" then widget:SetTabs(players, widget.activeTab) end
+end
+
 local function RestoreAll()
     S.applying = true
     for widget in pairs(widgets) do pcall(Release, widget) end
     for tab in pairs(tabs) do pcall(ReleaseTab, tab) end
+    for widget in pairs(widgets) do pcall(RestoreTabs, widget) end
     for item in pairs(items) do pcall(ReleaseItem, item) end
     for card in pairs(cards) do pcall(ReleaseCard, card) end
     S.skinned = false
@@ -732,6 +820,16 @@ local function HookWidget(widget)
     if d.hooked then return end
     d.hooked = true
     widgets[widget] = true
+    if type(widget.SetTabs) == "function" then -- first: the skin pass below reads the order
+        hooksecurefunc(widget, "SetTabs", function(_, players)
+            if type(players) ~= "table" then return end
+            d.order = {}
+            for i = 1, #players do d.order[i] = players[i] end
+        end)
+    end
+    if type(widget.RefreshActiveContent) == "function" then
+        hooksecurefunc(widget, "RefreshActiveContent", function() FitHeight(widget) end)
+    end
     -- the instance's own copies of the widget methods (RXP copies them into each widget table)
     for _, name in ipairs({ "UpdateSubTheme", "SetTabs", "SetActiveTab" }) do
         if type(widget[name]) == "function" then
@@ -740,22 +838,35 @@ local function HookWidget(widget)
     end
     if type(widget.ApplyStatus) == "function" then
         hooksecurefunc(widget, "ApplyStatus", function()
-            if not S.applying then pcall(Place, widget) end -- RXP put its saved place back (or the centre)
+            if S.applying then return end
+            FitHeight(widget)
+            pcall(Place, widget) -- RXP put its saved place back (or the centre)
         end)
     end
     if widget.frame then
         HookDrag(widget.frame, widget)
         -- RXP fits the height to the steps (FitToActiveContent): the place along the edge is clamped again
         widget.frame:HookScript("OnSizeChanged", function()
-            if P(widget).skinned then pcall(FitTabs, widget) end -- a narrower window: the tabs share the new room
             if not S.applying then pcall(Place, widget) end
+        end)
+        widget.frame:HookScript("OnHide", function() -- the list goes with its window, a held grip gets no mouse up
+            S.sizing = false
+            if S.menuOwner == widget then
+                S.menuOwner = nil
+                ns.Kit.CloseMenu()
+            end
         end)
     end
     if widget.sizer then
         widget.sizer:HookScript("OnMouseDown", function() S.sizing = true end)
         widget.sizer:HookScript("OnMouseUp", function() -- sizing re-anchors the frame on the screen (BS-15): dock again
             S.sizing = false
-            if not S.applying then pcall(Place, widget) end
+            if S.applying then return end
+            -- the new width wraps the steps anew, then the height follows them
+            if widget == Current() and P(widget).skinned and widget.RefreshActiveContent then
+                pcall(widget.RefreshActiveContent, widget)
+            end
+            pcall(Place, widget)
         end)
     end
 end
@@ -800,6 +911,7 @@ local function InstallHooks()
         S.hooks[settings].LoadFramePosition = true
         hooksecurefunc(settings, "LoadFramePosition", function(_, name, frame)
             if name == PARTY_NAME and type(frame) == "table" and frame.frame and not S.applying then
+                FitHeight(frame)
                 pcall(Place, frame)
             end
         end)
@@ -833,7 +945,7 @@ local function Describe()
 end
 
 -- What Placement.lua shares: the docking rules for any frame (its placeholder of the group window) and their constants.
-ns.PartySkin = { state = S, Sync = Sync, Place = Place, Describe = Describe, driver = driver,
+ns.PartySkin = { HeaderArrow = function(tab) return P(tab).arrow end, state = S, Sync = Sync, Place = Place, Describe = Describe, driver = driver,
     PlaceFrame = PlaceFrame, DropFrame = DropFrame, DockLine = DockLine, DockOptions = DockOptions, Current = Current,
     TAB_H = TAB_ACTIVE_H, MOVED = MOVED, DOCK_RANGE = DOCK_RANGE, NAME = PARTY_NAME }
 

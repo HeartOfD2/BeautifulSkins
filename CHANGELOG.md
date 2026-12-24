@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.3.0 (2026-12-24)
+
+**Merry Christmas, and thank you for using BeautifulSkins!** Have a wonderful holiday season and happy adventures in Azeroth.
+
+- New navigation: one arrow for everything, always aimed at the next waypoint on the way. It follows the step of RestedXP
+  Guides, the quest you track, your corpse or a pin on the map.
+- Target list under (or above) the arrow, also by key binding and `/bnav list`: places of the guide's step, tracked quests,
+  GearQuest hunts, Forever Dungeon Journal, Blackthornes Tradeskills and BeautifulUnitscan, each with its distance.
+  "Automatic" gives the lead back to the guide. The list can stay invisible until you point at it.
+- You choose who plans the way: ShortestPathForever, PathLab (new) or a straight line.
+- PathLab: the arrow counts down to the next corner, with the whole way and the time below; the marker in the world moves
+  from corner to corner. Its line can be drawn as dots, separately for the world map and the minimap.
+- Without Waypoint UI, the game's own marker shows the next waypoint in the world, with colour and size of your choice.
+- Options: everything is in our own window now, sorted by topic (General, Navigation, Quests & tracker, Chat, OpenMap). The
+  section in EllesmereUI's options is gone; accent, font and language still follow EllesmereUI.
+- RestedXP group window: a list to pick the player instead of tabs, and the height always follows the steps.
+- GearQuest and ShortestPathForever: nothing is left on the screen of their arrows while ours leads.
+- Resetting the options reloads the interface reliably.
+- New logo.
+- New folder `BeautifulSkins_Navigation`: restart the game after the update.
+
 ## 0.2.29 (2026-12-22)
 
 - GearQuest 1.5.6: our arrow reads GearQuest's translated distance again, so the distance unit you chose (yards or metres)

@@ -1,5 +1,6 @@
--- RestedXP pack core (formerly the addon EUI RestedXP Skin): SavedVariables, defaults, events, refresh, look sources and
--- the slash command. Look, language and the options window belong to the host (ns.host).
+-- RestedXP pack core (formerly the addon EUI RestedXP Skin): defaults, look sources and the slash command. Look, language,
+-- the options window and the life of a pack (Core/PackCore.lua) belong to the host (ns.host). The arrow and everything
+-- about routes is the navigation pack's; /brxp still answers for it.
 local addonName, ns = ...
 local host = ns.host
 host.PackLocale(ns) -- the host chose the language before it loads packs
@@ -27,142 +28,42 @@ ns.DEFAULTS = {
         sizeTitle = 16, sizeGoal = 15, sizeRow = 14, -- title (12-20), goals of the current step (11-20), upcoming rows (11-16)
         progressColor = false, -- false = accent; {r, g, b} = the user's own colour for the progress bars
     },
-    nav = {
-        showArrow = true, -- off: our arrow stays hidden, e.g. when another addon such as TomTom shows the way
-        source = "SPF", transports = true, stepEndOnly = false, hideRxpArrow = true,
-        nextMarker = false, -- the arrow aims at the tracked map marker (SPF's next bend), whatever the journey
-        style = "CHEVRON", scale = 0.70, color = "ACCENT", customColor = nil, alpha = 1.0,
-        showDistance = true, showETA = true, showName = true, unit = "m",
-        hideCombat = false, locked = true, centerLock = false, point = { "TOP", "UIParent", "TOP", 0, -120 },
-    },
-    spfSkin = {
-        journey = true, -- ShortestPathForever's Journey section in the tracker column in the EllesmereUI look
-        journeyBackground = 75, -- opacity (%) of the panel behind the Journey; 0 = none
-        currentAccent = true, -- the current journey step in the accent colour (off: white)
-        compass = true, -- ShortestPathForever's compass in the EllesmereUI look
-        minimapRoute = true, -- ShortestPathForever's routes and markers everywhere in the accent colour
-    },
 }
 
-local frame = CreateFrame("Frame")
-local events = {}
-
--- Secret values may not be compared, branched on or printed. Guard before use.
-function ns.IsSecret(value)
-    return type(issecretvalue) == "function" and issecretvalue(value) and true or false
-end
-
--- True when the value may be read, compared and calculated with.
-function ns.CanAccess(value)
-    if type(canaccessvalue) == "function" then return canaccessvalue(value) and true or false end
-    return not ns.IsSecret(value)
-end
-
-function ns.SafeString(value, fallback)
-    if value == nil or ns.IsSecret(value) then return fallback end
-    return tostring(value)
-end
-
--- Shared helpers (one copy for all modules).
-function ns.Clamp(value, low, high, default)
-    if type(value) ~= "number" then return default end
-    return math.max(low, math.min(high, value))
-end
-
-function ns.Mix(base, target, amount)
-    return base + (target - base) * amount
-end
-
--- pcall that returns the first four results, or nothing on an error.
-function ns.Try(fn, ...)
-    local ok, a, b, c, d = pcall(fn, ...)
-    if ok then return a, b, c, d end
-end
-
-function ns.Rxp()
-    local rxp = _G.RXP
-    if type(rxp) == "table" then return rxp end
-end
-
--- RXP's active profile table (and RXP itself), or nothing while RXP's settings are not ready.
-function ns.RxpProfile()
-    local rxp = ns.Rxp()
-    local settings = rxp and rxp.settings
-    local profile = type(settings) == "table" and settings.profile
-    if type(profile) == "table" then return profile, rxp end
-end
-
--- Inside a dungeon, raid, battleground, arena or scenario (not the open world); false when unreadable.
-function ns.InInstance()
-    local ok, inside, kind = pcall(IsInInstance)
-    if not ok or not ns.CanAccess(inside) or not inside then return false end
-    return not (ns.CanAccess(kind) and kind == "none")
-end
-
-
-local function DeepCopy(value)
-    if type(value) ~= "table" then return value end
-    local copy = {}
-    for k, v in pairs(value) do copy[k] = DeepCopy(v) end
-    return copy
-end
-
-local function MergeDefaults(db, defaults)
-    for key, value in pairs(defaults) do
-        if type(value) == "table" then
-            if type(db[key]) ~= "table" then
-                db[key] = DeepCopy(value)
-            else
-                MergeDefaults(db[key], value)
-            end
-        elseif db[key] == nil then
-            db[key] = value
-        end
-    end
-end
-
--- "Reset to defaults": only our SavedVariables. The values we changed in RXP and SPF go back first (the remembered
--- originals), then our options are replaced by the defaults. RXP's own settings stay as they are.
+-- "Reset to defaults": only our SavedVariables. RXP's own settings stay as they are.
 function ns.ResetToDefaults()
     if not ns.db then return end
-    if ns.RXPArrow then ns.RXPArrow.Restore() end
-    if ns.SPF then ns.SPF.RestoreAll() end
-    if ns.WaypointUI then ns.WaypointUI.Restore() end
-    ns.db.guide = DeepCopy(ns.DEFAULTS.guide)
-    ns.db.nav = DeepCopy(ns.DEFAULTS.nav)
-    ns.db.spfSkin = DeepCopy(ns.DEFAULTS.spfSkin)
-    ns.db.rxpArrowBackup = nil
-    if ns.SPF then ns.SPF.OnOptionChanged("showArrow") end -- SPF's direction arrow follows the reset option
+    ns.db.guide = ns.DeepCopy(ns.DEFAULTS.guide)
     ns.RefreshAll()
 end
 
--- Refresh modules (theme, guide window, arrow) register here; RefreshAll runs them
--- in registration order, at most once per frame however often it is requested.
-local refreshers = {}
-local refreshQueued = false
+-- Seconds after PLAYER_LOGIN in which EUI's skin callback may still be pending.
+local SKIN_GRACE = 3
 
-function ns.RegisterRefresh(fn)
-    refreshers[#refreshers + 1] = fn
-end
-
-function ns.RefreshAll()
-    if refreshQueued then return end
-    refreshQueued = true
-    C_Timer.After(0, function()
-        refreshQueued = false
-        for i = 1, #refreshers do
-            local ok, err = pcall(refreshers[i])
-            if not ok then geterrorhandler()(err) end
+host.PackCore(ns, {
+    db = DB_NAME,
+    setup = function(db, fresh)
+        if fresh then
+            -- first start: take over the settings of the former addon EUI RestedXP Skin (same layout)
+            local old = host.ImportedSettings("RestedXP")
+            if type(old) == "table" then
+                for key, value in pairs(old) do db[key] = value end
+                db.importedFrom = "EUI_RestedXP_Skin"
+            end
         end
-    end)
-end
-
--- Modules that need SavedVariables (ns.db) register here; run once on our ADDON_LOADED.
-local loadedHooks = {}
-
-function ns.OnLoaded(fn)
-    loadedHooks[#loadedHooks + 1] = fn
-end
+        -- once: hiding the guide in combat or in instances is off by default (older versions saved hideInstance = true)
+        if not db.hideDefaultsReset then
+            if type(db.guide) == "table" then db.guide.hideCombat, db.guide.hideInstance = false, false end
+            db.hideDefaultsReset = true
+        end
+    end,
+    login = function()
+        ns.db.launches = ns.db.launches + 1
+        -- Once the grace period is over a missing EUI skin callback counts as "skinning off" (ns.SkinningOff), which
+        -- switches the guide skin off; nothing else would notice that moment.
+        C_Timer.After(SKIN_GRACE + 0.5, ns.RefreshAll)
+    end,
+})
 
 -- Colour/font source: the EllesmereUI skinning facade S, handed to the
 -- callback once per session. ns.Accent/ns.Font read from it with a safe fallback.
@@ -219,14 +120,6 @@ function ns.Font()
     return path, type(outline) == "string" and outline or ""
 end
 
--- SetFont with the game font as fallback when the path cannot be loaded.
-function ns.SetFont(fs, path, size, flags)
-    if not fs:SetFont(path, size, flags) then fs:SetFont(STANDARD_TEXT_FONT, size, flags) end
-end
-
--- Seconds after PLAYER_LOGIN in which EUI's skin callback may still be pending.
-local SKIN_GRACE = 3
-
 -- Is EUI's third-party skinning switched off for us? There is no public getter. Without EllesmereUI or without its
 -- Blizzard skin child the pack draws its own look (host accent and font), so only an explicit "off" in EllesmereUI counts.
 -- Returns false, or true plus a reason: "MASTER" / "ADDON" (switched off in EUI's saved variables, read-only),
@@ -254,60 +147,17 @@ function ns.OpenOptions(pageKey)
     host.OpenOptions(pageKey or "rxp.general")
 end
 
--- SavedVariables exist only from ADDON_LOADED on; never touch them at file scope.
--- This pack loads on demand from inside the host's ADDON_LOADED, so our own ADDON_LOADED is queued rather than
--- delivered during that call, and the client may hand us PLAYER_LOGIN first (seen on the first start of the Forever
--- release, 04.11.2026: ns.db was still false). The setup therefore runs from whichever event arrives first and does
--- nothing the second time.
-local function Ready()
-    if ns.db then return end
-    local db = _G[DB_NAME]
-    if type(db) ~= "table" then
-        -- first start: take over the settings of the former addon EUI RestedXP Skin (same layout)
-        db = {}
-        local old = host.ImportedSettings("RestedXP")
-        if type(old) == "table" then
-            for key, value in pairs(old) do db[key] = value end
-            db.importedFrom = "EUI_RestedXP_Skin"
-        end
-    end
-    MergeDefaults(db, ns.DEFAULTS)
-    -- once: hiding the guide in combat or in instances is off by default (older versions saved hideInstance = true)
-    if not db.hideDefaultsReset then
-        db.guide.hideCombat, db.guide.hideInstance = false, false
-        db.hideDefaultsReset = true
-    end
-    _G[DB_NAME] = db
-    ns.db = db
-    frame:UnregisterEvent("ADDON_LOADED")
-    for i = 1, #loadedHooks do
-        local ok, err = pcall(loadedHooks[i])
-        if not ok then geterrorhandler()(err) end
-    end
-end
-
-function events:ADDON_LOADED(loaded)
-    if loaded ~= addonName then return end
-    Ready()
-end
-
-function events:PLAYER_LOGIN()
-    Ready()
-    ns.db.launches = ns.db.launches + 1
-    ns.loggedIn = true
-    ns.loginTime = GetTime()
-    ns.RefreshAll()
-    -- Once the grace period is over a missing EUI skin callback counts as "skinning off" (ns.SkinningOff), which
-    -- switches the guide skin off; nothing else would notice that moment.
-    C_Timer.After(SKIN_GRACE + 0.5, ns.RefreshAll)
-end
-
-frame:SetScript("OnEvent", function(self, event, ...)
-    local handler = events[event]
-    if handler then handler(self, ...) end
+-- The arrow takes colour, font and "skinning off" from this pack.
+ns.RegisterRefresh(function()
+    if host.Nav then host.Nav.Refresh() end
 end)
-frame:RegisterEvent("ADDON_LOADED")
-frame:RegisterEvent("PLAYER_LOGIN")
+
+-- /brxp nav, lock, unlock, spf and target are the navigation pack's (/bnav); they stay for old macros.
+local function Navigation(name, ...)
+    local nav = host.Nav
+    if nav and nav[name] then return nav[name](...) end
+    ns.Say(L["The navigation pack is not running (General > Basics > Skin packs)."])
+end
 
 SLASH_BEAUTIFULRESTEDXP1 = "/brxp"
 SLASH_BEAUTIFULRESTEDXP2 = "/euirxp"
@@ -318,17 +168,17 @@ SlashCmdList["BEAUTIFULRESTEDXP"] = function(msg)
     elseif cmd == "probe" then
         ns.Probe()
     elseif cmd == "nav" then
-        ns.NavDebug()
+        Navigation("Debug")
     elseif cmd == "lock" or cmd == "unlock" then
-        ns.SetArrowLocked(cmd == "lock")
+        Navigation("Lock", cmd == "lock")
     elseif cmd == "guide" then
         ns.GuideCommand(arg)
     elseif cmd == "place" then
         if ns.Placement then ns.Placement.Toggle() end
     elseif cmd == "spf" then
-        ns.SPFSkinDebug()
+        Navigation("SkinDebug")
     elseif cmd == "target" then
-        ns.TargetCommand(arg)
+        Navigation("Switch", arg == "guide")
     else
         ns.Say(L["Usage: /brxp [probe|nav|lock|unlock|guide|place|spf|target [guide]]"])
     end
@@ -343,16 +193,5 @@ host.RegisterPack(ns, {
         local off = ns.SkinningOff()
         if off then return L["guide skin off in EllesmereUI"] end
         return ns.db and ns.db.guide.enabled and L["guide window skinned"] or L["guide window skin off"]
-    end,
-    commands = function()
-        return { L["/brxp lock | unlock - lock or unlock the arrow"], L["/brxp target - switch the arrow target"] }
-    end,
-    actions = function()
-        local locked = ns.db and ns.db.nav.locked
-        return {
-            { text = locked and L["Unlock the RestedXP arrow"] or L["Lock the RestedXP arrow"],
-                fn = function() ns.SetArrowLocked(not locked) end },
-            { text = L["Reset the RestedXP arrow position"], fn = function() ns.ResetArrowPosition() end },
-        }
     end,
 })

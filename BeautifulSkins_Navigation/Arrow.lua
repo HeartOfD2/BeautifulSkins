@@ -1,7 +1,6 @@
--- BeautifulRestedXP arrow.
--- Our own frame, never RXP.arrowFrame. Four states (travelling, transport, arrived, wrong continent), four styles
--- (Chevron, Ring, Pill, Classic) and three colour modes (accent, direction, custom). Data comes from SPFBridge.lua
--- (ns.Target, ns.PlayerPos, ns.PlayerFacing, ns.DistanceTo, ns.ToUnit, ns.FormatTime, ns.ETA, ns.Transport).
+-- The arrow: our own frame, never RestedXP's or a route addon's. Four states (travelling, transport, arrived, wrong
+-- continent), four styles (Chevron, Ring, Pill, Classic) and three colour modes (accent, direction, custom). Where it aims
+-- comes from Nav.lua (ns.Target, ns.ETA, ns.Transport), places and texts from World.lua.
 local addonName, ns = ...
 local L = ns.L
 
@@ -186,13 +185,13 @@ local function SavePoint()
     if ns.db.nav.centerLock then CentreOnScreen() end
 end
 
--- Mouse on the arrow: always while unlocked (dragging); while locked only with Shift held and ShortestPathForever
--- there, for Shift-click = target switch. Otherwise a locked arrow never catches clicks meant for the world.
+-- Mouse on the arrow: always while unlocked (dragging); while locked only with Shift held, for Shift-click = target
+-- switch. Otherwise a locked arrow never catches clicks meant for the world.
 local moved = false -- the left button dragged since it went down: no Shift-click then
 
 local function MouseWanted()
     if ns.db.nav.locked == false then return true end
-    return IsShiftKeyDown() and ns.SPF.Api() ~= nil or false
+    return IsShiftKeyDown() and true or false
 end
 
 -- Right click on the unlocked arrow: centre it horizontally, keep the height.
@@ -359,7 +358,7 @@ end
 -- ---------------------------------------------------------------------------------------------------------------
 -- State and update
 
-local current = { kind = "NONE" } -- last computed state, for /brxp nav
+local current = { kind = "NONE" } -- last computed state, for /bnav debug
 local latch = { key = nil, arrived = false } -- "arrived" holds until the step target changes (RXP ticks the step off)
 
 -- kind: "ARROW" (arrowhead rotated by angle), "CHECK", "TRANSPORT" or "NONE".
@@ -392,19 +391,21 @@ local function UnitLabel(nav)
     return nav.unit == "yd" and "yd" or "m"
 end
 
--- Distances of a target in game yards (inst: the player's continent): to the goal (nil, why when there is none), and
--- the one the arrow shows, as SPF's compass gives it (UI/Compass.lua Render): straight to the point the arrow aims at
--- while that is SPF's bend, else to the goal; with the goal on another continent (boat, zeppelin ahead) to the next
--- bend, as SPF's arrow shows it. Also used by /brxp nav, so it names the number the arrow shows.
-function ns.ArrowDistances(t, inst)
-    local goal = t.goal or t
+local function DistanceLabel(yards, nav)
+    return ("%d %s"):format(math.floor(ns.ToUnit(yards, nav.unit)), UnitLabel(nav))
+end
+
+-- Distances of a target in game yards: to the goal (nil, why when there is none), and the one the arrow shows: straight
+-- to the next bend. ShortestPathForever's is the point the arrow aims at, the number its own compass shows
+-- (UI/Compass.lua Render). PathLab counts the way that is left: shown on the last stretch, before that the fourth result,
+-- which stands next to the time. Also used by /bnav debug.
+function ns.ArrowDistances(t)
+    local goal = t.goal
     local yards, why = ns.DistanceTo(goal.cont, goal.x, goal.y)
-    local shown = yards
-    if not yards and why == "continent" and t.goal and t.cont == inst then
-        shown = ns.DistanceTo(t.cont, t.x, t.y)
-    end
-    if t.source == "SPF" then shown = ns.DistanceTo(t.cont, t.x, t.y) or shown end
-    return yards, shown, why
+    local bend = t.yards and t.bend
+    local toBend = bend and not bend.last and ns.DistanceTo(bend.cont, bend.x, bend.y)
+    if toBend then return yards, toBend, why, t.yards end
+    return yards, t.yards or ns.DistanceTo(t.cont, t.x, t.y) or yards, why
 end
 
 -- Reads the world, draws the matching state and returns true when the arrow should be visible.
@@ -428,20 +429,24 @@ local function Update()
         return false
     end
 
-    -- Arrival refers to the RXP step target, only ever measured to the goal itself (a bend on the way is not there).
-    local yards, shown, why = ns.ArrowDistances(t, inst)
-    local key = t.goal and t.goal.key or nil
+    -- Arrival is only ever measured to the goal itself (a bend on the way is not there).
+    local yards, shown, why, whole = ns.ArrowDistances(t)
+    local key = t.goal.key
     if key ~= latch.key then latch.key, latch.arrived = key, false end
-    local radius = t.goal and t.goal.radius
+    local radius = t.goal.radius
     if yards and radius and radius > 0 and yards <= radius then latch.arrived = true end
     if shown then
-        SetRow(distText, ("%d %s"):format(math.floor(ns.ToUnit(shown, nav.unit)), UnitLabel(nav)))
+        SetRow(distText, DistanceLabel(shown, nav))
     else
         SetRow(distText, why == "continent" and "~" or "")
     end
     local eta = ns.ETA()
-    SetRow(etaText, eta.seconds and ns.FormatTime(eta.seconds) or "")
-    SetRow(nameText, t.goal and t.goal.name or "")
+    local rest = eta.seconds and ns.FormatTime(eta.seconds) or ""
+    if whole and nav.showDistance ~= false then
+        rest = DistanceLabel(whole, nav) .. (rest ~= "" and " · " .. rest or "")
+    end
+    SetRow(etaText, rest)
+    SetRow(nameText, t.goal.name)
 
     if inst ~= t.cont then -- wrong continent: arrow off, "~" like RXP
         current.kind = "WRONG_CONTINENT"
@@ -462,7 +467,7 @@ local function Update()
         Draw("TRANSPORT")
         SetRow(distText, L[TRANSPORT_LABEL[transport.mode] or "Transport"])
         SetRow(etaText, transport.wait and L["Departure %s"]:format(ns.FormatTime(transport.wait)) or "")
-        SetRow(nameText, transport.to or (t.goal and t.goal.name) or "")
+        SetRow(nameText, transport.to or t.goal.name)
         return true
     end
 
@@ -543,8 +548,8 @@ end)
 arrow:SetScript("OnMouseUp", function(_, button)
     if button == "RightButton" then
         CenterHorizontally()
-    elseif button == "LeftButton" and IsShiftKeyDown() and not moved and ns.Targets then
-        ns.Targets.Switch(false) -- Shift-click: guide's target <-> your own journey
+    elseif button == "LeftButton" and IsShiftKeyDown() and not moved then
+        ns.Nav.Switch(false) -- Shift-click: guide's target <-> your own
     end
 end)
 
@@ -556,160 +561,17 @@ modifiers:SetScript("OnEvent", function()
 end)
 
 -- ---------------------------------------------------------------------------------------------------------------
--- RXP's own arrow: made invisible, its frame stays shown. RXP's "Hide waypoint arrow" (profile.disableArrow) hides the
--- frame, and in a #loop step UpdateGotoSteps reads a hidden frame as "the round is over": every tick it takes the reached
--- waypoints back, so the target jumps between two of them and ShortestPathForever restarts its journey several times a
--- second. So disableArrow stays off while our option is on. Our option is account-wide, disableArrow lives in RXP's
--- settings profile (usually one per character), so rxpArrowBackup[profileKey] holds, per RXP profile, true when the user
--- had switched it on themselves; it goes back when our option is switched off or the settings are reset. false is what
--- up to 0.2.1 stood for "we switched it on": such a profile gets it switched off again.
-
-local RXPArrow = {}
-ns.RXPArrow = RXPArrow
-
-local rxpSynced = false
-local rxpInvisible = false
-local rxpMouseHooked = false
-
--- Hides or shows the arrow's drawing and takes or gives back its mouse, without touching the frame's own Show state.
-local function SetRxpInvisible(rxp, on)
-    local frame = rxp and rxp.arrowFrame
-    if type(frame) ~= "table" or type(frame.EnableMouse) ~= "function" then return end
-    rxpInvisible = on
-    if on and not rxpMouseHooked then
-        rxpMouseHooked = true
-        -- ShortestPathForever hands the frame its mouse back when a journey ends; an invisible frame must not catch clicks
-        hooksecurefunc(frame, "EnableMouse", function(self, enable)
-            if rxpInvisible and enable then self:EnableMouse(false) end
-        end)
-    end
-    local alpha = on and 0 or 1
-    if type(frame.texture) == "table" then frame.texture:SetAlpha(alpha) end
-    if type(frame.text) == "table" then frame.text:SetAlpha(alpha) end
-    frame:EnableMouse(not on)
-end
-
--- RXP's stored settings profiles (AceDB "RXPSettings"), or nothing.
-local function StoredProfiles()
-    local sv = _G.RXPSettings
-    if type(sv) == "table" and type(sv.profiles) == "table" then return sv.profiles end
-end
-
--- Name of RXP's active settings profile; falls back to looking the table up among the stored profiles.
-local function ProfileKey(profile, rxp)
-    local get = type(rxp.settings) == "table" and rxp.settings.GetSettingsDB
-    if type(get) == "function" then
-        local ok, key = pcall(get)
-        if ok and type(key) == "string" then return key end
-    end
-    for key, stored in pairs(StoredProfiles() or {}) do
-        if stored == profile then return key end
-    end
-    return "?"
-end
-
--- The remembered values by RXP profile. Up to 0.10.0 one value was kept for the whole account; nobody knows which
--- profile it came from, so it is only taken over by the active profile while that one still carries our mark.
-local function Backups(profile, key)
-    local backups = ns.db.rxpArrowBackup
-    if type(backups) ~= "table" then
-        local old = backups
-        backups = {}
-        ns.db.rxpArrowBackup = backups
-        if old ~= nil and profile and profile.disableArrow == true then backups[key] = old == true end
-    end
-    return backups
-end
-
--- Asks RXP to place its arrow again on its next tick: only that shows the frame after disableArrow went off.
-local function RefreshRxp(rxp)
-    if type(rxp.UpdateMap) == "function" then pcall(rxp.UpdateMap) end
-end
-
--- Puts every remembered value back into its RXP profile and forgets them.
-local function ReleaseAll(profile, rxp)
-    local active = profile and ProfileKey(profile, rxp)
-    local backups = Backups(profile, active)
-    local stored = StoredProfiles()
-    for key, value in pairs(backups) do
-        local target = key == active and profile or stored and stored[key]
-        if type(target) == "table" then target.disableArrow = value end
-        backups[key] = nil
-    end
-    if profile then RefreshRxp(rxp) end
-end
-
--- Keeps disableArrow off for our hiding: ends our own marks of up to 0.2.1 in every profile and, in the active one, sets
--- aside what the user switched on themselves. The user's value in another profile waits until that profile is active.
-local function FreeProfiles(profile, rxp, key, backups)
-    local stored = StoredProfiles()
-    local changed = false
-    for name, value in pairs(backups) do
-        if value == false then
-            local target = name == key and profile or stored and stored[name]
-            if type(target) == "table" and target.disableArrow == true then
-                target.disableArrow = false
-                changed = changed or target == profile
-            end
-            backups[name] = nil
-        end
-    end
-    if profile.disableArrow == true then
-        backups[key] = true
-        profile.disableArrow = false
-        changed = true
-    end
-    if changed then RefreshRxp(rxp) end
-end
-
--- Brings RXP's arrow in line with nav.hideRxpArrow. Returns false while RXP's profile is not ready yet.
-function RXPArrow.Sync()
-    local profile, rxp = ns.RxpProfile()
-    if not (profile and ns.db) then return false end
-    local key = ProfileKey(profile, rxp)
-    local backups = Backups(profile, key)
-    local hide = ns.db.nav.hideRxpArrow ~= false
-    if hide then
-        FreeProfiles(profile, rxp, key, backups)
-    elseif next(backups) ~= nil then
-        ReleaseAll(profile, rxp)
-    end
-    SetRxpInvisible(rxp, hide)
-    rxpSynced = true
-    return true
-end
-
--- Death, release, resurrection: the target changes (corpse or guide step), look again at once.
-local lifeWatch = CreateFrame("Frame")
-for _, event in ipairs({ "PLAYER_DEAD", "PLAYER_ALIVE", "PLAYER_UNGHOST", "PLAYER_ENTERING_WORLD" }) do
-    lifeWatch:RegisterEvent(event)
-end
-lifeWatch:SetScript("OnEvent", function()
-    if not ns.db then return end
-    ns.RefreshAll()
-end)
-
--- "Reset to defaults" (before our SavedVariables are wiped): RXP's values back; the next refresh syncs with the reset option.
-function RXPArrow.Restore()
-    local profile, rxp = ns.RxpProfile()
-    if ns.db then ReleaseAll(profile, rxp) end
-    rxpSynced = false
-end
-
--- Option changed (Navigation > Arrow): apply on the next refresh.
-function RXPArrow.OnOptionChanged()
-    rxpSynced = false
-    ns.RefreshAll()
-end
-
--- ---------------------------------------------------------------------------------------------------------------
 -- Wiring
 
 ns.Arrow = { frame = arrow }
 
+-- /bnav debug
+function ns.Arrow.State()
+    return current, style, distText.lastText, etaText.lastText, nameText.lastText
+end
+
 ns.RegisterRefresh(function()
     if not ns.db then return end
-    if ns.loggedIn and not rxpSynced then RXPArrow.Sync() end
     Layout()
     if SafeUpdate() then arrow:Show() else arrow:Hide() end
 end)
@@ -720,13 +582,10 @@ ns.OnLoaded(function()
         ns.db.navScaleMigrated = true
         if ns.db.nav.scale == 1 then ns.db.nav.scale = 0.70 end
     end
-    -- before RXP's first tick, so its arrow does not flash up until the login refresh
-    if ns.db.nav.hideRxpArrow ~= false then SetRxpInvisible(ns.Rxp(), true) end
     Layout() -- anchors, fonts and scale must exist before the first Show; RefreshAll refines them later
     C_Timer.NewTicker(IDLE, IdleTick)
 end)
 
--- /brxp lock | unlock
 -- Options page: back to the default place (the arrow is drawn from nav.point on the next refresh).
 function ns.ResetArrowPosition()
     ns.db.nav.point = { unpack(DEFAULT_POINT) }
@@ -735,31 +594,6 @@ end
 
 function ns.SetArrowLocked(locked)
     ns.db.nav.locked = locked and true or false
-    ns.Say(locked and L["Arrow locked."] or L["Arrow unlocked. Drag it with the left mouse button, right-click centres it horizontally; lock it again with /brxp lock."])
+    ns.Say(locked and L["Arrow locked."] or L["Arrow unlocked. Drag it with the left mouse button, right-click centres it horizontally; lock it again with /bnav lock."])
     ns.RefreshAll()
-end
-
--- /brxp nav: add the arrow's own state to the navigation debug output.
-local baseNavDebug = ns.NavDebug
-function ns.NavDebug()
-    if baseNavDebug then baseNavDebug() end
-    local angle = current.angle and ("%.0f deg"):format(math.deg(current.angle)) or "-"
-    ns.Say(("arrow: shown %s  state %s%s  style %s  angle %s  distance '%s'  eta '%s'  name '%s'  scale %.2f  point %s"):format(
-        tostring(arrow:IsShown()), current.kind, current.mode and ("/" .. current.mode) or "", style, angle,
-        tostring(distText.lastText), tostring(etaText.lastText), tostring(nameText.lastText), arrow:GetScale(),
-        ns.db and ns.db.nav.point and table.concat(ns.db.nav.point, ",") or "-"))
-    local profile, rxp = ns.RxpProfile()
-    local key = profile and ProfileKey(profile, rxp)
-    local backups, kept = ns.db and ns.db.rxpArrowBackup, {}
-    if type(backups) == "table" then
-        for name, value in pairs(backups) do kept[#kept + 1] = ("%s=%s"):format(name, tostring(value)) end
-    elseif backups ~= nil then
-        kept[1] = "old " .. tostring(backups)
-    end
-    table.sort(kept)
-    local rxpFrame = rxp and rxp.arrowFrame
-    ns.Say(("rxp arrow: hide wanted %s  invisible %s  frame shown %s  RXP profile '%s'  disableArrow %s  backups {%s}  synced %s  arrived latch %s"):format(
-        tostring(ns.db and ns.db.nav.hideRxpArrow), tostring(rxpInvisible), tostring(rxpFrame and rxpFrame:IsShown()),
-        tostring(key), tostring(profile and profile.disableArrow),
-        table.concat(kept, ", "), tostring(rxpSynced), tostring(latch.arrived)))
 end

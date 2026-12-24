@@ -454,7 +454,7 @@ local function EnsureHeader(f)
     h.subtitle:SetJustifyH("LEFT")
     h.subtitle:SetWordWrap(false)
 
-    h.menu = MakeButton(h, L["Guide menu"], OpenMenu, function() ns.OpenOptions("Guide") end,
+    h.menu = MakeButton(h, L["Guide menu"], OpenMenu, function() ns.OpenOptions("rxp.general") end,
         L["Right-click: BeautifulRestedXP options"])
     h.menu:SetPoint("RIGHT", h, "RIGHT", -8, 1)
     local icon = h.menu:CreateTexture(nil, "ARTWORK")
@@ -493,9 +493,9 @@ local function EnsureHeader(f)
     h.prev.label:SetText("<")
     Data(h.prev).label = h.prev.label
 
-    -- Target switch (Targets.lua): the guide's target again, or back and forth to the player's own journey.
-    h.target = MakeButton(h, function(tooltip) ns.Targets.AddTooltip(tooltip) end,
-        function() ns.Targets.Switch(IsShiftKeyDown()) end)
+    -- Target switch of the arrow (Navigation pack): the guide's target again, or back and forth to the player's own one.
+    h.target = MakeButton(h, function(tooltip) ns.host.Nav.AddTooltip(tooltip) end,
+        function() ns.host.Nav.Switch(IsShiftKeyDown()) end, function() ns.host.Nav.OpenList(h.target) end)
     h.target:SetPoint("RIGHT", h.prev, "LEFT", -BUTTON_GAP, 0)
     -- painted like the cog: accent coloured, the same texture added on top for full brightness
     local targetPath = "Interface\\Buttons\\UI-RefreshButton"
@@ -701,7 +701,7 @@ local function SkinHeader(f, c)
         p:Hide()
     end
 
-    h.target:SetShown(ns.SPF.Loaded()) -- without ShortestPathForever there is no journey to set
+    h.target:SetShown(ns.host.Nav ~= nil and ns.host.Nav.Active()) -- without the arrow there is no target to switch
     for _, button in ipairs({ h.prev, h.next, h.menu, h.target }) do PaintButton(button) end
 end
 

@@ -1,5 +1,5 @@
--- Host core: namespace, SavedVariables, locale, events, combat queue, skin packs, options router, slash command,
--- compartment. The host owns everything the packs share (look, fonts, options window, the EllesmereUI section); a pack
+-- Host core: namespace, SavedVariables, locale, events, combat queue, skin packs, options, slash command,
+-- compartment. The host owns everything the packs share (look, fonts, options window); a pack
 -- is a LoadOnDemand addon next to the host (BeautifulSkins_<Key>) that links its namespace to this one (Pack.lua in the
 -- pack) and registers its options here. Which packs exist comes from Package.lua.
 local addonName, ns = ...
@@ -16,7 +16,6 @@ local defaults = {
     version = DB_VERSION,
     settings = {
         language = "auto",      -- "auto" | "enUS" | "deDE", applied at load
-        integrateEUI = true,    -- options section in the EllesmereUI options window, applied at load
         minimap = { hide = false, angle = 215 },
         options = {},           -- options window geometry and last page
         packs = {},             -- [key] = false switches a pack off (takes effect after /reload)
@@ -121,10 +120,7 @@ local function Migrate(db)
             if key ~= "version" then legacy[key] = value end
         end
         for key in pairs(legacy) do db[key] = nil end
-        db.settings = {
-            language = legacy.language,
-            integrateEUI = legacy.integrateEUI,
-        }
+        db.settings = { language = legacy.language }
         if legacy.accentMode and ACCENT_V1[legacy.accentMode] then
             local c = type(legacy.accentCustom) == "table" and legacy.accentCustom or {}
             db.settings.accent = { mode = ACCENT_V1[legacy.accentMode], r = c.r, g = c.g, b = c.b }
@@ -132,6 +128,7 @@ local function Migrate(db)
         legacy.language, legacy.integrateEUI, legacy.accentMode, legacy.accentCustom = nil, nil, nil, nil
         if next(legacy) then db.legacy = legacy end
     end
+    if type(db.settings) == "table" then db.settings.integrateEUI = nil end -- the options left EllesmereUI's window (0.2.30)
     db.version = DB_VERSION
 end
 
@@ -169,8 +166,8 @@ local Packs = { order = {}, byKey = {} }
 ns.Packs = Packs
 
 for _, p in ipairs(P.packs) do
-    local entry = { key = p.key, addon = p.addon, title = p.title, requires = p.requires, imports = p.imports,
-        status = "waiting" }
+    local entry = { key = p.key, addon = p.addon, title = p.title, requires = p.requires, requiresAny = p.requiresAny,
+        imports = p.imports, status = "waiting" }
     Packs.byKey[p.key] = entry
     Packs.order[#Packs.order + 1] = entry
 end
@@ -249,6 +246,15 @@ local function KeepImport(entry)
     ns.db.settings.imported[entry.key] = CopyTable(old)
 end
 
+-- Is the addon there (or one of them) that the pack is for?
+local function HasTarget(entry)
+    if entry.requires then return ns.IsLoaded(entry.requires) end
+    for _, name in ipairs(entry.requiresAny or {}) do
+        if ns.IsLoaded(name) then return true end
+    end
+    return entry.requiresAny == nil
+end
+
 local function LoadPack(entry)
     if not Packs.SwitchedOn(entry.key) then
         entry.status = "off"
@@ -258,7 +264,7 @@ local function LoadPack(entry)
         KeepImport(entry)
     elseif Yield(entry) then
         entry.status = "yielded"
-    elseif entry.requires and not ns.IsLoaded(entry.requires) then
+    elseif not HasTarget(entry) then
         entry.status = "missing"
     elseif not Installed(entry.addon) then
         entry.status = "absent"
@@ -294,10 +300,12 @@ function Packs.StatusText(entry)
     return text
 end
 
--- One chat line per login for a pack whose former single addon still runs.
+-- One chat line per login for a former single addon that still runs (two packs may come from one).
 ns.RegisterEvent("PLAYER_LOGIN", function()
+    local told = {}
     for _, entry in ipairs(Packs.order) do
-        if entry.status == "replaced" then
+        if entry.status == "replaced" and not told[entry.imports.addon] then
+            told[entry.imports.addon] = true
             ns.Say(L["%s: the former addon %s is still active. Switch it off in the addon list and /reload; its settings are taken over."]
                 :format(entry.title or entry.key, entry.imports.addon))
         end
@@ -330,7 +338,7 @@ function events:ADDON_LOADED(loaded)
     -- them as early as they did as addons of their own.
     Packs.LoadAll()
     -- A single package next to the suite: every pack runs in the suite, so this host shows nothing of its own
-    -- (no minimap button, no EllesmereUI section) and hands its slash command and compartment entry over.
+    -- (no minimap button) and hands its slash command and compartment entry over.
     local yielded, other = 0, 0
     for _, entry in ipairs(Packs.order) do
         if entry.status == "yielded" then yielded = yielded + 1 elseif entry.status == "loaded" then other = other + 1 end
@@ -369,59 +377,29 @@ frame:RegisterEvent("ADDON_LOADED")
 frame:RegisterEvent("PLAYER_REGEN_ENABLED")
 
 ---------------------------------------------------------------------------
--- Options router: the same pages live in two hosts. "standalone" is our own options window (always there, works in
--- combat); "eui" is the section in the EllesmereUI options window (only when EllesmereUI is loaded and the integration
--- is on). A host registers ns.hosts[key] = { Open(pageKey) -> opened, IsShown(), Hide() }.
+-- Options: always our own window (Settings/OptionsWindow.lua), with and without EllesmereUI, also in combat.
 ---------------------------------------------------------------------------
-
-ns.hosts = {}
-
-function ns.PreferredHost()
-    return ns.hosts.eui and "eui" or "standalone"
-end
 
 local function Slash()
     return P.slash[1]
 end
 
--- Opens the options on pageKey (nil = the last page) in hostKey (nil = preferred; in combat our own window, since
--- EllesmereUI's may not open then). Returns true when a window opened.
-function ns.OpenOptions(pageKey, hostKey)
+-- Opens the options on pageKey (nil = the last page). Returns true when the window opened. An older single package that
+-- steps back for the suite may still pass a second argument ("standalone", "eui"); it means nothing any more.
+function ns.OpenOptions(pageKey)
     if ns.dormant then
         local suite = rawget(_G, P.yieldTo)
-        return type(suite) == "table" and type(suite.OpenOptions) == "function" and suite.OpenOptions(pageKey, hostKey) or false
+        -- "standalone": a suite up to 0.2.29 would open EllesmereUI's window otherwise
+        return type(suite) == "table" and type(suite.OpenOptions) == "function" and suite.OpenOptions(pageKey, "standalone")
+            or false
     end
-    local explicit = hostKey ~= nil
-    hostKey = hostKey or ns.PreferredHost()
-    if hostKey == "eui" then
-        if not ns.hosts.eui then
-            if not ns.HasEUI() then
-                ns.Say(L["EllesmereUI is not loaded. %s options opens our own window."]:format(Slash()))
-            elseif ns.db and ns.db.settings.integrateEUI then
-                ns.Say(L["The EllesmereUI section is not active (%s). Try /reload."]:format(tostring(ns.registerResult)))
-            else
-                ns.Say(L["The EllesmereUI integration is off. Turn it on under General, then /reload."])
-            end
-            return false
-        end
-        if InCombatLockdown() then
-            if explicit then
-                ns.Say(L["The EllesmereUI window cannot be opened in combat. %s options works."]:format(Slash()))
-                return false
-            end
-            hostKey = "standalone"
-        end
-    end
-    local host = ns.hosts[hostKey]
-    if not host then return false end
-    return host.Open(pageKey) and true or false
+    return ns.Options ~= nil and ns.Options.Open(pageKey) and true or false
 end
 
--- Slash command without arguments: open the options; our own window closes again when it is already open.
+-- Slash command without arguments: open the options; the window closes again when it is already open.
 function ns.ToggleOptions(pageKey)
-    local host = ns.hosts.standalone
-    if ns.PreferredHost() == "standalone" and host and host.IsShown() then
-        host.Hide()
+    if not ns.dormant and ns.Options and ns.Options.IsShown() then
+        ns.Options.Hide()
         return true
     end
     return ns.OpenOptions(pageKey)
@@ -435,11 +413,12 @@ local RESET_WINDOW = 10
 local resetAskedAt
 
 function ns.ResetSettings()
+    -- first: the client blocks a reload from a click once anything else ran; it happens after this function
+    ReloadUI()
     local packs = ns.db.settings.packs
     wipe(ns.db.settings)
     MergeDefaults(ns.db, defaults)
     ns.db.settings.packs = packs -- which packs run is not a look setting
-    ReloadUI()
 end
 
 -- Asks first: a dialog, or the same request a second time when the dialog is missing. onAccept = what to do.
@@ -514,9 +493,7 @@ function ns.CommandLines()
     local s = Slash()
     local lines = {
         L["%s - options"]:format(s),
-        L["%s options - our own options window"]:format(s),
     }
-    if ns.HasEUI() then lines[#lines + 1] = L["%s eui - the options in EllesmereUI"]:format(s) end
     lines[#lines + 1] = L["%s status - state of every skin"]:format(s)
     lines[#lines + 1] = L["%s minimap - show or hide the minimap button"]:format(s)
     lines[#lines + 1] = L["%s reset - reset look and language"]:format(s)
@@ -552,10 +529,8 @@ SlashCmdList[slashKey] = function(msg)
     cmd = cmd:lower()
     if cmd == "" then
         ns.ToggleOptions()
-    elseif cmd == "options" then
-        ns.OpenOptions(rest ~= "" and rest or nil, "standalone")
-    elseif cmd == "eui" then
-        ns.OpenOptions(nil, "eui")
+    elseif cmd == "options" or cmd == "eui" then -- "eui": the former section in EllesmereUI's options, for old macros
+        ns.OpenOptions(cmd == "options" and rest ~= "" and rest or nil)
     elseif cmd == "status" or cmd == "diag" then
         ns.PrintStatus()
     elseif cmd == "minimap" and ns.MinimapButton then

@@ -1,5 +1,5 @@
 -- Our options window: a plain themed frame, works with and without EllesmereUI and in combat. Sidebar with
--- the modules as headings and their pages below, the page on the right. Pages are built on first use and cached; their
+-- the headings of Settings.Modules() and their pages below, the page on the right. Pages are built on first use and cached; their
 -- content comes from the row descriptions in Settings/Settings.lua.
 local addonName, ns = ...
 local L = ns.L
@@ -9,7 +9,7 @@ local Paint, Bind, Refresh = Theme.Paint, Theme.Bind, Theme.Refresh
 local Options = {}
 ns.Options = Options
 
-local SIDE_W, GAP, NAV_H = 168, 12, 28
+local SIDE_W, GAP, NAV_H = 184, 12, 28
 local LOGO = "Interface\\AddOns\\" .. addonName .. "\\Media\\Icon"
 
 local win, ui
@@ -159,7 +159,7 @@ function Options.ShowPage(key)
     if not entry then
         local frame = CreateFrame("Frame", nil, ui.area)
         frame:SetAllPoints()
-        entry = { frame = frame, form = Settings.RenderKit(frame, Settings.Rows(page, "standalone")) }
+        entry = { frame = frame, form = Settings.RenderKit(frame, Settings.Rows(page)) }
         ui.pages[key] = entry
     end
     entry.frame:Show()
@@ -201,5 +201,3 @@ function Options.Current()
     local entry = ui.pages[ui.current]
     return ui.current, entry and entry.form
 end
-
-ns.hosts.standalone = { Open = Options.Open, IsShown = Options.IsShown, Hide = Options.Hide }

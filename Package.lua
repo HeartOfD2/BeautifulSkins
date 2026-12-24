@@ -8,15 +8,17 @@ ns.PACKAGE = {
     db = "BeautifulSkinsDB",          -- SavedVariables of the host (TOC)
     slash = { "/bskins", "/beautifulskins" },
     color = "0cd29d",                 -- chat prefix
-    pluginLabel = "Beautiful Skins",  -- section in the EllesmereUI options window (must not start with "EUI")
     defaultTheme = "midnight",
-    -- Skin packs, each a LoadOnDemand addon next to the host. requires = the skinned addon (nil: the pack checks
-    -- its targets itself).
+    -- Skin packs, each a LoadOnDemand addon next to the host. requires = the skinned addon, requiresAny = one
+    -- of these is enough (neither: the pack checks its targets itself).
     packs = {
         { key = "Extras", addon = "BeautifulSkins_Extras", title = "GearQuest, SkillUp, Whisper, Waypoint" },
         { key = "Attune", addon = "BeautifulSkins_Attune", title = "Attune", requires = "Attune",
           imports = { addon = "BeautifulAttune", db = "BeautifulAttuneDB" } },
         { key = "RestedXP", addon = "BeautifulSkins_RestedXP", title = "RestedXP", requires = "RXPGuides",
+          imports = { addon = "EUI_RestedXP_Skin", db = "EUIRestedXPSkinDB" } },
+        { key = "Navigation", addon = "BeautifulSkins_Navigation", title = "Navigation",
+          requiresAny = { "RXPGuides", "ShortestPathForever", "Pathlab" },
           imports = { addon = "EUI_RestedXP_Skin", db = "EUIRestedXPSkinDB" } },
     },
     -- imports = the former single addon of a pack: while it still runs the pack stays off (no double skin), and a

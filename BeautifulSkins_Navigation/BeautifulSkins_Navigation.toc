@@ -1,0 +1,38 @@
+## Interface: 16001
+## Title: BeautifulSkins: |cff0cd29dNavigation|r
+## Title-deDE: BeautifulSkins: |cff0cd29dNavigation|r
+## Notes: One arrow to the next waypoint, with a target list. Routes from ShortestPathForever or PathLab, or straight ahead. Loaded by its host addon.
+## Notes-deDE: Ein Pfeil zum nächsten Wegpunkt, mit Zielliste. Wege von ShortestPathForever oder PathLab, sonst Luftlinie. Wird vom Haupt-Addon geladen.
+## Author: HeartOfD2
+## Version: 0.3.0
+## Category: Miscellaneous
+## IconTexture: Interface\AddOns\BeautifulSkins\Media\Icon
+## LoadOnDemand: 1
+## Dependencies: BeautifulSkins
+## OptionalDeps: RXPGuides, ShortestPathForever, Pathlab
+## SavedVariables: BeautifulSkinsNavigationDB
+## X-Beautiful-Host: BeautifulSkins
+
+Pack.lua
+Locales\enUS.lua
+Locales\deDE.lua
+Core.lua
+World.lua
+Held.lua
+Engines.lua
+EngineSPF.lua
+EnginePathLab.lua
+WaypointUI.lua
+Sources.lua
+SourcesAddons.lua
+Marker.lua
+Nav.lua
+Arrow.lua
+GuideArrow.lua
+TargetList.lua
+ArrowPreview.lua
+SPFSkin.lua
+PathLabDots.lua
+GameMarker.lua
+Settings.lua
+Debug.lua

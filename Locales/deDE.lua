@@ -4,10 +4,8 @@ local _, ns = ...
 
 ns.locales.deDE = {
     ["%s - options"] = "%s – Optionen",
-    ["%s eui - the options in EllesmereUI"] = "%s eui – die Optionen in EllesmereUI",
     ["%s help lists all commands."] = "%s help zeigt alle Befehle.",
     ["%s minimap - show or hide the minimap button"] = "%s minimap – Minikartenknopf zeigen oder verbergen",
-    ["%s options - our own options window"] = "%s options – unser eigenes Optionsfenster",
     ["%s reset - reset look and language"] = "%s reset – Aussehen und Sprache zurücksetzen",
     ["%s status - state of every skin"] = "%s status – Zustand aller Skins",
     ["%s: the former addon %s is still active. Switch it off in the addon list and /reload; its settings are taken over."] =
@@ -17,10 +15,7 @@ ns.locales.deDE = {
     ["Accent color"] = "Akzentfarbe",
     ["active"] = "aktiv",
     ["addon not installed"] = "Addon nicht installiert",
-    ["Adds our section to the EllesmereUI options window; the slash command and the minimap button open it there. Off: our own window. Takes effect after a reload."] =
-        "Fügt unseren Bereich ins EllesmereUI-Optionsfenster ein; Befehl und Minikartenknopf öffnen ihn dort. Aus: unser eigenes Fenster. Wirkt nach einem Neuladen.",
-    ["All options are in our own window (or in the EllesmereUI options when the integration is on). Command: %s"] =
-        "Alle Optionen stehen in unserem eigenen Fenster (oder in den EllesmereUI-Optionen, wenn die Einbindung an ist). Befehl: %s",
+    ["All options are in our own window. Command: %s"] = "Alle Optionen stehen in unserem eigenen Fenster. Befehl: %s",
     ["APPEARANCE"] = "AUSSEHEN",
     ["Appearance"] = "Aussehen",
     ["Attune classic"] = "Attune klassisch",
@@ -53,10 +48,6 @@ ns.locales.deDE = {
     ["EllesmereUI font"] = "EllesmereUI-Schrift",
     ["EllesmereUI found: accent, font and language can follow it."] =
         "EllesmereUI gefunden: Akzent, Schrift und Sprache können ihm folgen.",
-    ["EllesmereUI is missing or too old (no plugin API)."] =
-        "EllesmereUI fehlt oder ist zu alt (keine Plugin-Schnittstelle).",
-    ["EllesmereUI is not loaded. %s options opens our own window."] =
-        "EllesmereUI ist nicht geladen. %s options öffnet unser eigenes Fenster.",
     ["EllesmereUI not found: own window and own look."] =
         "EllesmereUI nicht gefunden: eigenes Fenster und eigenes Aussehen.",
     ["Ember"] = "Glut",
@@ -72,7 +63,6 @@ ns.locales.deDE = {
     ["GearQuest Forever is not loaded."] = "GearQuest Forever ist nicht geladen.",
     ["GearQuest, SkillUp, Whisper, Waypoint"] = "GearQuest, SkillUp, Whisper, Waypoint",
     ["General"] = "Allgemein",
-    ["Language & integration"] = "Sprache & Integration",
     ["good"] = "gut",
     ["Graphite"] = "Graphit",
     ["Header area"] = "Kopfbereich",
@@ -85,9 +75,9 @@ ns.locales.deDE = {
     ["Imported as a new own theme."] = "Als neues eigenes Theme importiert.",
     ["Info"] = "Info",
     ["Input fields"] = "Eingabefelder",
-    ["Integrate into EllesmereUI"] = "In EllesmereUI einbinden",
-    ["INTEGRATION"] = "EINBINDUNG",
     ["Kind"] = "Art",
+    ["MINIMAP"] = "MINIKARTE",
+    ["Basics"] = "Grundeinstellungen",
     ["Language"] = "Sprache",
     ["LANGUAGE"] = "SPRACHE",
     ["Left-click opens the options, right-click the quick actions. Drag it to move it along the minimap."] =
@@ -97,6 +87,12 @@ ns.locales.deDE = {
     ["Look of our own windows and of the skinned windows that follow a theme (Attune)."] =
         "Aussehen unserer eigenen Fenster und der gestalteten Fenster, die einem Theme folgen (Attune).",
     ["Look, language, packs and information."] = "Aussehen, Sprache, Pakete und Informationen.",
+    ["Navigation"] = "Navigation",
+    ["One arrow to the next waypoint, and what shows the way."] = "Ein Pfeil zum nächsten Wegpunkt und alles, was den Weg zeigt.",
+    ["Quests & tracker"] = "Quests & Tracker",
+    ["Windows and lists that tell what to do next."] = "Fenster und Listen, die zeigen, was als Nächstes zu tun ist.",
+    ["Chat"] = "Chat",
+    ["Whisper Messenger's window and its button in the chat."] = "Das Fenster von Whisper Messenger und sein Knopf im Chat.",
     ["Make your own theme from any theme, change every color and share it as a code. The theme you edit is in use, so every window shows the change at once."] =
         "Mach aus jedem Theme dein eigenes, ändere jede Farbe und teile es als Code. Das bearbeitete Theme ist aktiv, so zeigt jedes Fenster die Änderung sofort.",
     ["Midnight"] = "Mitternacht",
@@ -112,7 +108,6 @@ ns.locales.deDE = {
     ["Nord"] = "Nord",
     ["not part of this installation"] = "nicht Teil dieser Installation",
     ["off"] = "aus",
-    ["Open in EllesmereUI"] = "In EllesmereUI öffnen",
     ["Open or close the GearQuest window"] = "GearQuest-Fenster öffnen oder schließen",
     ["Open the options"] = "Optionen öffnen",
     ["Opens the color picker. The chosen color becomes the accent."] =
@@ -152,14 +147,6 @@ ns.locales.deDE = {
     ["The code is damaged or incomplete."] = "Der Code ist beschädigt oder unvollständig.",
     ["The color picker is not available in this client."] =
         "Die Farbauswahl ist in diesem Client nicht verfügbar.",
-    ["The EllesmereUI integration changes after a reload (/reload)."] =
-        "Die EllesmereUI-Einbindung ändert sich nach dem Neuladen (/reload).",
-    ["The EllesmereUI integration is off. Turn it on under General, then /reload."] =
-        "Die EllesmereUI-Einbindung ist aus. Unter Allgemein einschalten, dann /reload.",
-    ["The EllesmereUI section is not active (%s). Try /reload."] =
-        "Der EllesmereUI-Abschnitt ist nicht aktiv (%s). Versuche /reload.",
-    ["The EllesmereUI window cannot be opened in combat. %s options works."] =
-        "Das EllesmereUI-Fenster lässt sich im Kampf nicht öffnen. %s options funktioniert.",
     ["the former addon is still active: switch it off and /reload"] =
         "das frühere Addon ist noch aktiv: ausschalten und /reload",
     ["The language changes after a reload (/reload)."] =
@@ -182,7 +169,5 @@ ns.locales.deDE = {
     ["Warning"] = "Warnung",
     ["Warning on buttons"] = "Warnung auf Knöpfen",
     ["Window"] = "Fenster",
-    ["Without EllesmereUI every option lives in this window. With EllesmereUI installed the same pages can also appear in its options window."] =
-        "Ohne EllesmereUI stehen alle Optionen in diesem Fenster. Mit EllesmereUI können dieselben Seiten auch in dessen Optionsfenster erscheinen.",
     ["Yes"] = "Ja",
 }

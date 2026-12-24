@@ -1,4 +1,5 @@
 <Bindings>
     <Binding name="BRXP_SWITCH_TARGET" header="BRXP" category="ADDONS">BeautifulRestedXP_SwitchTarget()</Binding>
     <Binding name="BRXP_GUIDE_TARGET" category="ADDONS">BeautifulRestedXP_GuideTarget()</Binding>
+    <Binding name="BRXP_TARGET_LIST" category="ADDONS">BeautifulRestedXP_TargetList()</Binding>
 </Bindings>

@@ -1,8 +1,9 @@
 -- GearQuest Forever: the guide arrow above its tracker, drawn by our arrow (the styles and colour modes of EUI RestedXP
 -- Skin) with the distance and the hunt's name below it. GearQuest keeps computing the direction: every frame it picks
 -- one of 32 frames of its arrow sheet (SetTexCoord); a post-hook turns that frame into an angle for our arrow.
--- GearQuest's own arrow and distance text are made invisible (vertex alpha 0 / alpha 0), never removed; GearQuest's
--- frame still takes the mouse (drag moves the tracker, the tooltip shows the hunt).
+-- GearQuest's own arrow and distance text are made invisible (vertex alpha 0 / alpha 0), never removed. While our arrow
+-- sits above the tracker GearQuest's frame still takes the mouse (drag moves the tracker, the tooltip shows the hunt);
+-- on our own frame, or with the hunt on the RestedXP pack's arrow, the whole frame is invisible and takes no mouse.
 -- Texts (GearQuest 1.5.6, Guide.lua): guide.distanceText is GearQuest's own text for "%d yards" ("123 Meter" in German, the
 -- number stays yards), "Here" and "No pin" in English, or an English zone name; guide.distance shows the translation.
 local _, ns = ...
@@ -20,6 +21,7 @@ ns.GearQuestArrow = M
 
 local arrow
 local guide
+local guideClose -- GearQuest's close button on it
 local names = {} -- entry id -> display name
 local lastIndex
 
@@ -125,6 +127,7 @@ local function StyleClose(frame)
         if child:GetObjectType() == "Button" and child ~= (arrow and arrow.frame) then
             for _, region in ipairs({ child:GetRegions() }) do
                 if region:GetObjectType() == "FontString" and region:GetText() == "X" then
+                    guideClose = child
                     local path = ns.Font()
                     ns.SetFont(region, path, 13, "OUTLINE")
                     region:SetText("\195\151") -- multiplication sign
@@ -139,11 +142,23 @@ local function StyleClose(frame)
 end
 
 -- Free mode: the arrow sits on its own (movable) frame instead of above GearQuest's tracker; GearQuest's guide frame
--- keeps working invisibly (alpha 0, no mouse) and its visibility is mirrored.
+-- keeps working invisibly (alpha 0, no mouse) and its visibility is mirrored. Never hidden: its OnUpdate drives Draw.
 local holder, closeBtn
 
 local function Detached()
     return ns.db.arrow.detached == true or ns.db.gqTracker.column == true
+end
+
+-- Nothing of GearQuest's guide frame is in use: another arrow shows the hunt.
+local function GuideUnused()
+    return Shared() or Detached()
+end
+
+-- Alpha 0 takes no mouse away, neither from the frame nor from its close button.
+local function ShowGuide(shown)
+    Skin.Quiet(guide, guide.SetAlpha, shown and 1 or 0)
+    guide:EnableMouse(shown)
+    if guideClose then guideClose:EnableMouse(shown) end
 end
 
 local function SavePoint()
@@ -201,11 +216,10 @@ end
 function Place()
     if not (holder and guide) then return end
     holder:ClearAllPoints()
+    ShowGuide(not GuideUnused())
     if Shared() then
         holder:Hide()
         closeBtn:Hide()
-        Skin.Quiet(guide, guide.SetAlpha, 1)
-        guide:EnableMouse(true)
         return
     end
     if Detached() then
@@ -220,8 +234,6 @@ function Place()
         holder:EnableMouse(not ns.db.arrow.locked)
         holder:SetShown(guide:IsShown())
         closeBtn:Show()
-        Skin.Quiet(guide, guide.SetAlpha, 0)
-        guide:EnableMouse(false)
     else
         holder:SetParent(guide)
         holder:SetPoint("TOP", guide, "TOP", 0, -4)
@@ -229,8 +241,6 @@ function Place()
         holder:EnableMouse(false)
         holder:Show()
         closeBtn:Hide()
-        Skin.Quiet(guide, guide.SetAlpha, 1)
-        guide:EnableMouse(true)
     end
 end
 
@@ -251,7 +261,7 @@ local function Setup()
     frame:HookScript("OnShow", function() if Detached() and not Shared() and holder then holder:Show() end end)
     frame:HookScript("OnHide", function() if Detached() and holder then holder:Hide() end end)
     Skin.Hook(frame, "SetAlpha", function(self, a)
-        if Skin.IsBusy(self) or not Detached() or a == 0 then return end
+        if Skin.IsBusy(self) or not GuideUnused() or a == 0 then return end
         Skin.Quiet(self, self.SetAlpha, 0)
     end)
     StyleClose(frame)

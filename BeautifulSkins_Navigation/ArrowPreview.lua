@@ -258,16 +258,15 @@ local function BuildChip(header, key, text, anchor)
     return chip
 end
 
+-- Who plans the way: true and the route addon, or false and why the arrow points straight ahead.
 local function SourceText()
-    local effective, configured = ns.NavSource()
-    local version = ns.SPF.Version()
-    if effective == "SPF" then
-        return true, version and ("ShortestPathForever " .. version) or "ShortestPathForever"
+    local engine, configured = ns.Engines.Current()
+    if engine.key ~= "DIRECT" then
+        local version = engine.Version()
+        return true, version and (engine.title .. " " .. version) or engine.title
     end
-    if configured ~= "RXP" and not ns.SPF.Loaded() then
-        return false, L["ShortestPathForever not found - the arrow points in a straight line."]
-    end
-    return false, L["RestedXP step target (straight line)"]
+    if configured == "DIRECT" then return false, L["Straight line to the target"] end
+    return false, L["No route addon found - the arrow points straight at the target."]
 end
 
 -- Draws the preview into `header` (an options row frame); pad = inner left/right margin. Returns the height and the

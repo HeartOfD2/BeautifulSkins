@@ -4,12 +4,12 @@
 ## Notes: Modern, flat skins for Attune, RestedXP, GearQuest, SkillUp, Whisper Messenger, Waypoint UI and OpenMap. With EllesmereUI or on its own.
 ## Notes-deDE: Moderne, flache Skins für Attune, RestedXP, GearQuest, SkillUp, Whisper Messenger, Waypoint UI und OpenMap. Mit EllesmereUI oder eigenständig.
 ## Author: HeartOfD2
-## Version: 0.2.29
+## Version: 0.3.0
 ## X-Curse-Project-ID: 1762029
 ## X-Website: https://github.com/HeartOfD2/BeautifulSkins
 ## Category: Miscellaneous
 ## IconTexture: Interface\AddOns\BeautifulSkins\Media\Icon
-## OptionalDeps: EllesmereUI, EllesmereUIChat, EllesmereUIBlizzardSkin, EllesmereUIQuestTracker, Attune, RXPGuides, ShortestPathForever, EUI_RestedXP_Skin
+## OptionalDeps: EllesmereUI, EllesmereUIChat, EllesmereUIBlizzardSkin, EllesmereUIQuestTracker, Attune, RXPGuides, EUI_RestedXP_Skin, ShortestPathForever, Pathlab
 ## SavedVariables: BeautifulSkinsDB
 ## AddonCompartmentFunc: BeautifulSkins_OnCompartmentClick
 ## AddonCompartmentFuncOnEnter: BeautifulSkins_OnCompartmentEnter
@@ -19,6 +19,7 @@ Locales\enUS.lua
 Locales\deDE.lua
 Package.lua
 Core\Core.lua
+Core\PackCore.lua
 Core\Bindings.lua
 Core\Env.lua
 Core\EUI.lua
@@ -29,6 +30,6 @@ UI\KitForms.lua
 UI\ThemeEditor.lua
 UI\MinimapButton.lua
 Settings\Settings.lua
+Settings\Rows.lua
 Settings\OptionsWindow.lua
-Settings\EUIPages.lua
 Settings\GamePanel.lua

@@ -978,12 +978,13 @@ local function WatchMap()
     if not (type(map) == "table" and map:IsVisible()) then watcher:Hide() end
 end
 
--- Whether the game's waypoint is SPF's bend (one check with our arrow: SPFBridge.lua SPF.Bend).
+-- Whether the game's waypoint is SPF's bend (one check for everything: EngineSPF.lua SPF.Bend).
 local function IsBend()
     return ns.SPF.Bend() ~= nil
 end
 
--- OpenMap's marker of the game's waypoint (a pin of its set "waypoint", made anew on every waypoint change).
+-- OpenMap's marker of the game's waypoint (a pin of its set "waypoint", made anew on every waypoint change). It is made
+-- inside the waypoint's write; SPF notes its bend right after that write, so the marker is judged again a frame later.
 local function HookOpenMap()
     if S.openMapHooked then return end
     local om = rawget(_G, "OpenMap")
@@ -996,8 +997,12 @@ local function HookOpenMap()
         local icon = type(pin) == "table" and pin.Icon
         if type(icon) ~= "table" then return end
         Mark(icon)
-        marks[icon].plain = not IsBend()
-        PaintMark(icon)
+        local function Judge()
+            marks[icon].plain = not IsBend()
+            PaintMark(icon)
+        end
+        Judge()
+        C_Timer.After(0, Judge)
     end)
 end
 

@@ -1,0 +1,161 @@
+-- RestedXP's own arrow: made invisible, its frame stays shown. RestedXP's "Hide waypoint arrow" (profile.disableArrow)
+-- hides the frame, and in a #loop step UpdateGotoSteps reads a hidden frame as "the round is over": every tick it takes the
+-- reached waypoints back, so the target jumps between two of them. So disableArrow stays off while our option is on. Our
+-- option is account-wide, disableArrow lives in RestedXP's settings profile (usually one per character), so
+-- rxpArrowBackup[profileKey] holds, per RestedXP profile, true when the user had switched it on themselves; it goes back when
+-- our option is switched off or the settings are reset. false is what up to 0.2.1 stood for "we switched it on": such a
+-- profile gets it switched off again.
+local _, ns = ...
+
+local GuideArrow = {}
+ns.GuideArrow = GuideArrow
+
+-- Without our arrow RestedXP's stays, or there would be none.
+local function Hide()
+    return ns.db.nav.showArrow ~= false and ns.db.nav.hideRxpArrow ~= false
+end
+
+local synced = false
+local invisible = false
+local mouseHooked = false
+
+-- Hides or shows the arrow's drawing and takes or gives back its mouse, without touching the frame's own Show state.
+local function SetInvisible(rxp, on)
+    local frame = rxp and rxp.arrowFrame
+    if type(frame) ~= "table" or type(frame.EnableMouse) ~= "function" then return end
+    invisible = on
+    if on and not mouseHooked then
+        mouseHooked = true
+        -- ShortestPathForever hands the frame its mouse back when a journey ends; an invisible frame must not catch clicks
+        hooksecurefunc(frame, "EnableMouse", function(self, enable)
+            if invisible and enable then self:EnableMouse(false) end
+        end)
+    end
+    local alpha = on and 0 or 1
+    if type(frame.texture) == "table" then frame.texture:SetAlpha(alpha) end
+    if type(frame.text) == "table" then frame.text:SetAlpha(alpha) end
+    frame:EnableMouse(not on)
+end
+
+-- RXP's stored settings profiles (AceDB "RXPSettings"), or nothing.
+local function StoredProfiles()
+    local sv = _G.RXPSettings
+    if type(sv) == "table" and type(sv.profiles) == "table" then return sv.profiles end
+end
+
+-- Name of RXP's active settings profile; falls back to looking the table up among the stored profiles.
+local function ProfileKey(profile, rxp)
+    local get = type(rxp.settings) == "table" and rxp.settings.GetSettingsDB
+    if type(get) == "function" then
+        local ok, key = pcall(get)
+        if ok and type(key) == "string" then return key end
+    end
+    for key, stored in pairs(StoredProfiles() or {}) do
+        if stored == profile then return key end
+    end
+    return "?"
+end
+
+-- The remembered values by RXP profile. Up to 0.10.0 one value was kept for the whole account; nobody knows which
+-- profile it came from, so it is only taken over by the active profile while that one still carries our mark.
+local function Backups(profile, key)
+    local backups = ns.db.rxpArrowBackup
+    if type(backups) ~= "table" then
+        local old = backups
+        backups = {}
+        ns.db.rxpArrowBackup = backups
+        if old ~= nil and profile and profile.disableArrow == true then backups[key] = old == true end
+    end
+    return backups
+end
+
+-- Asks RXP to place its arrow again on its next tick: only that shows the frame after disableArrow went off.
+local function RefreshRxp(rxp)
+    if type(rxp.UpdateMap) == "function" then pcall(rxp.UpdateMap) end
+end
+
+-- Puts every remembered value back into its RXP profile and forgets them.
+local function ReleaseAll(profile, rxp)
+    local active = profile and ProfileKey(profile, rxp)
+    local backups = Backups(profile, active)
+    local stored = StoredProfiles()
+    for key, value in pairs(backups) do
+        local target = key == active and profile or stored and stored[key]
+        if type(target) == "table" then target.disableArrow = value end
+        backups[key] = nil
+    end
+    if profile then RefreshRxp(rxp) end
+end
+
+-- Keeps disableArrow off for our hiding: ends our own marks of up to 0.2.1 in every profile and, in the active one, sets
+-- aside what the user switched on themselves. The user's value in another profile waits until that profile is active.
+local function FreeProfiles(profile, rxp, key, backups)
+    local stored = StoredProfiles()
+    local changed = false
+    for name, value in pairs(backups) do
+        if value == false then
+            local target = name == key and profile or stored and stored[name]
+            if type(target) == "table" and target.disableArrow == true then
+                target.disableArrow = false
+                changed = changed or target == profile
+            end
+            backups[name] = nil
+        end
+    end
+    if profile.disableArrow == true then
+        backups[key] = true
+        profile.disableArrow = false
+        changed = true
+    end
+    if changed then RefreshRxp(rxp) end
+end
+
+-- Brings RXP's arrow in line with our options. Returns false while RXP's profile is not ready yet.
+function GuideArrow.Sync()
+    local profile, rxp = ns.RxpProfile()
+    if not (profile and ns.db) then return false end
+    local key = ProfileKey(profile, rxp)
+    local backups = Backups(profile, key)
+    local hide = Hide()
+    if hide then
+        FreeProfiles(profile, rxp, key, backups)
+    elseif next(backups) ~= nil then
+        ReleaseAll(profile, rxp)
+    end
+    SetInvisible(rxp, hide)
+    synced = true
+    return true
+end
+
+-- "Reset to defaults" (before our SavedVariables are wiped): RXP's values back; the next refresh syncs with the reset option.
+function GuideArrow.Restore()
+    local profile, rxp = ns.RxpProfile()
+    if ns.db then ReleaseAll(profile, rxp) end
+    synced = false
+end
+
+-- Option changed: apply on the next refresh.
+function GuideArrow.OnOptionChanged()
+    synced = false
+    ns.RefreshAll()
+end
+
+ns.OnLoaded(function()
+    -- before RestedXP's first tick, so its arrow does not flash up until the login refresh
+    if Hide() then SetInvisible(ns.Rxp(), true) end
+end)
+
+ns.RegisterRefresh(function()
+    if ns.db and ns.loggedIn and not synced then GuideArrow.Sync() end
+end)
+
+-- /bnav debug
+function GuideArrow.State()
+    local profile, rxp = ns.RxpProfile()
+    local kept = {}
+    if type(ns.db.rxpArrowBackup) == "table" then
+        for name, value in pairs(ns.db.rxpArrowBackup) do kept[#kept + 1] = ("%s=%s"):format(name, tostring(value)) end
+    end
+    table.sort(kept)
+    return invisible, rxp and rxp.arrowFrame, profile and ProfileKey(profile, rxp), profile and profile.disableArrow, table.concat(kept, ", ")
+end

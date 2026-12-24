@@ -1,5 +1,5 @@
--- Options of the Extras skins as row data; the host draws them (its own window and the EllesmereUI section, see the
--- host's Settings\Settings.lua for every row type). Registered as one module with four pages.
+-- Options of the Extras skins as row data; the host draws them in its own window and sorts the pages by topic (see the
+-- host's Settings\Settings.lua, also for every row type).
 -- Row types used here (all may carry tip):
 --   header { text }   toggle { text, get, set }   slider { text, min, max, step, get, set }
 --   dropdown { text, values() -> labels, order, get, set }   button { text, onClick }
@@ -188,8 +188,15 @@ local function GearQuestRows()
     return rows
 end
 
-local function OtherRows()
+local function SkillUpRows()
     local skillGet, skillSet = Field("skillup", "background")
+    return {
+        { type = "header", text = L["SKILLUP FOREVER"] },
+        { type = "slider", text = L["Background opacity"], min = 0, max = 100, step = 5, get = skillGet, set = skillSet },
+    }
+end
+
+local function WaypointRows()
     local colorGet, colorSet = Field("waypoint", "color", function() ns.Say(L["Takes effect with the next waypoint."]) Refresh() end)
     local gbWGet, gbWSet = Field("waypoint", "groundBeamWidth")
     local gbAGet, gbASet = Field("waypoint", "groundBeamAlpha")
@@ -200,8 +207,6 @@ local function OtherRows()
     local fbHGet, fbHSet = Field("waypoint", "farBeamHeight")
     local function GroundOn() return ns.db.waypoint.groundBeam == true end
     return {
-        { type = "header", text = L["SKILLUP FOREVER"] },
-        { type = "slider", text = L["Background opacity"], min = 0, max = 100, step = 5, get = skillGet, set = skillSet },
         { type = "header", text = L["WAYPOINT UI"] },
         { type = "dropdown", text = L["Colour"], get = colorGet, set = colorSet,
             values = Values({ { "accent", L["Accent"] }, { "own", L["Waypoint UI's colours"] } }),
@@ -246,7 +251,7 @@ local function DungeonJournalRows()
     }
 end
 
--- One module in the host's options: four pages (keys carry the pack prefix, page keys are unique over all packs).
+-- One module in the host's options (keys carry the pack prefix, page keys are unique over all packs).
 function Settings.Modules()
     local list = {
         { key = "Extras", title = L["More skins"], desc = L["GearQuest, SkillUp, Whisper Messenger, Waypoint UI, OpenMap and Dungeon Journal."],
@@ -254,7 +259,8 @@ function Settings.Modules()
                 { key = "extras.skins", label = L["Skins"], rows = SkinRows },
                 { key = "extras.whisper", label = "Whisper Messenger", rows = WhisperRows },
                 { key = "extras.gearquest", label = "GearQuest", rows = GearQuestRows },
-                { key = "extras.other", label = L["SkillUp & Waypoint"], rows = OtherRows },
+                { key = "extras.skillup", label = "SkillUp", rows = SkillUpRows },
+                { key = "extras.waypoint", label = "Waypoint UI", rows = WaypointRows },
                 { key = "extras.dungeonjournal", label = "Dungeon Journal", rows = DungeonJournalRows },
             } },
     }
