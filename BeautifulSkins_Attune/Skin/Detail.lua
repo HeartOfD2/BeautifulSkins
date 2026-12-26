@@ -81,6 +81,7 @@ local function TintRow(row)
     local d = rowDeco[row]
     if not d then return end
     local T = Theme.Get()
+    Theme.FitOutline(row.name) -- Attune set the colour itself
     local r, g, b = row.name:GetTextColor()
     local common = type(r) ~= "number" or (r > 0.97 and g > 0.97 and b > 0.97)
         or (d.textColor ~= nil and Near(r, g, b, d.textColor))

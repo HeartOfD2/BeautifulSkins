@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.1 (2026-12-27)
+
+- Fixed: the "Continue" button of the new window (and other buttons) could show its text as a black smear. That happened with
+  EllesmereUI's font set to an outline and a light accent colour. Dark text now goes without the outline, on the light
+  themes too; light text keeps it.
+
 ## 0.4.0 (2026-12-26)
 
 - **Skins only is the new default.** Our arrow, the target list and the marker in the world are now an option, and off after

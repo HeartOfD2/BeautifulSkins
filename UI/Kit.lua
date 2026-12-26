@@ -30,7 +30,7 @@ function Kit.Text(parent, size, colorKey, layer)
     fs:SetJustifyH("LEFT")
     Bind(fs, function(self, T)
         -- fnFont: a fixed font file for this string (font previews), else the addon font
-        if not (self.fnFont and self:SetFont(self.fnFont, self.fnSize, "") ~= false) then Theme.SetFont(self, self.fnSize) end
+        Theme.SetFont(self, self.fnSize, self.fnFont)
         if self.fnColor then Paint(self, Kit.TextToken(T, self.fnColor)) end
     end)
     return fs
