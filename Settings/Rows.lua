@@ -16,7 +16,7 @@ function ns.RowKit(pack, changed)
         end
     end
 
-    -- kind: toggle | slider | dropdown. opt: min, max, step, values, order, tip, enabled, cond, get/set (value
+    -- kind: toggle | slider | dropdown. opt: min, max, step, values and order (or choices, made with kit.Values), tip, enabled, cond, get/set (value
     -- transforms), page (other rows depend on it), and whatever changed() looks at.
     function kit.Row(section, key, kind, text, opt)
         opt = opt or {}
@@ -36,7 +36,7 @@ function ns.RowKit(pack, changed)
                 changed(opt)
             end,
         }
-        if kind == "dropdown" then row.values = kit.Values(opt.values, opt.order) end
+        if kind == "dropdown" then row.values = opt.choices or kit.Values(opt.values, opt.order) end
         return row
     end
 

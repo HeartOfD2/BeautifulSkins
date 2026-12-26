@@ -48,13 +48,17 @@ loaded and stays silent otherwise, so install only the addons you use.
 
 ![theme editor](docs/screenshots/17-theme-editor.png)
 
-## One arrow
+## One arrow, if you like
 
-One **navigation arrow** for everything, always aimed at the next waypoint on the way to your target.
+Out of the box BeautifulSkins only skins your addons. On request it also brings one **navigation arrow** for everything, always
+aimed at the next waypoint on the way to your target. A small window asks once after login; later you find the switch under
+Navigation > Targets & route, or type `/bnav setup`. Without it every addon keeps its own arrow, and you can hide the ones you
+do not want.
 
 - **Targets:** the step of RestedXP Guides, the quest you track, your corpse, a pin on the map, or whatever you pick from
-  the **target list** under the arrow: places of the guide's step, tracked quests, GearQuest hunts, Forever Dungeon Journal,
+  the **target list** under the arrow: places of the guide's step, tracked quests, GearQuest hunts, DungeonJournal,
   Blackthornes Tradeskills and BeautifulUnitscan, each with its distance. "Automatic" gives the lead back to the guide.
+  Shift-left-click on the arrow goes round all of them; its tooltip names the next one.
 - **Route:** planned by **ShortestPathForever** or **PathLab**, you choose which; without either the arrow points straight
   at the target. The other addons' own arrows stay hidden meanwhile and come back when you switch ours off.
 - **PathLab** next to it: the distance to the next corner on the arrow, and its line as dots on the world map or minimap.
@@ -67,7 +71,7 @@ One **navigation arrow** for everything, always aimed at the next waypoint on th
   NPCs, items, zones) and a **zoom bar** from 10 to 150 %. Its second window, **Attune: Next**, gets the same look, and
   two header buttons switch that window on and off and open Attune's own options. Attune keeps doing all the work.
 - **RestedXP Guides** – the guide window in a compact, flat look (header with step counter, progress bar, current step
-  and upcoming steps), pinned item and target boxes, and the group's steps window in the same look.
+  and upcoming steps), pinned item and target boxes, the group's steps window and RestedXP's own arrow in the same look.
 - **ShortestPathForever** – the route on the maps, its journey in the tracker column and its compass in your accent colour.
 - **GearQuest Forever**
   - **Tracker** in the look of the EllesmereUI quest tracker: accent heading with a divider, background, readable hunt
@@ -114,7 +118,7 @@ afterwards.
 - `/bskins reset` – reset all settings
 - `/battune` – Attune skin (`/battune diag` for bug reports)
 - `/brxp` – RestedXP skin (`/brxp probe` for bug reports)
-- `/bnav` – navigation (`/bnav list` target list, `/bnav target`, `/bnav lock`, `/bnav debug` for bug reports)
+- `/bnav` – navigation (`/bnav setup` switch it on or off, `/bnav list` target list, `/bnav target`, `/bnav lock`, `/bnav debug` for bug reports)
 
 Each skin can be switched off on its own (takes effect after `/reload`).
 

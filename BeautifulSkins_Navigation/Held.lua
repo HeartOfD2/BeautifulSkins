@@ -8,8 +8,8 @@ local _, ns = ...
 local Held = {}
 ns.Held = Held
 
--- addon key -> { db = function() -> its settings table or nil, get(key), set(key, value) }; get and set default to the
--- table itself.
+-- addon key -> { db = function() -> its settings table or nil, get(key), set(key, value), unset(key) }; get and set default
+-- to the table itself, unset (back to "never saved") is for an addon that has to be told.
 local addons = {}
 
 function Held.Register(addon, access)
@@ -31,7 +31,13 @@ end
 local function Set(addon, key, value)
     local db, access = DB(addon)
     -- a value that was never saved, or an addon that has not started yet: straight into its table
-    if access.set and value ~= nil and ns.loggedIn then access.set(key, value) else db[key] = value end
+    if value == nil and access.unset and ns.loggedIn then
+        access.unset(key)
+    elseif value ~= nil and access.set and ns.loggedIn then
+        access.set(key, value)
+    else
+        db[key] = value
+    end
 end
 
 local function Notes(addon, make)
@@ -59,6 +65,15 @@ local function Release(addon, key)
     -- changed since then: that was the user, and it stays
     if Get(addon, key) == note.set then Set(addon, key, note.was) end
     notes[key] = nil
+end
+
+-- What the user has set there, also while ours stands (nil: never saved, or the addon is missing).
+function Held.Theirs(addon, key)
+    if not (ns.db and DB(addon)) then return end
+    local current, notes = Get(addon, key), Notes(addon)
+    local note = notes and notes[key]
+    if note and current == note.set then return note.was end
+    return current
 end
 
 -- wanted = { key = our value }: these stand, every other noted value goes back. Nothing happens while the addon is

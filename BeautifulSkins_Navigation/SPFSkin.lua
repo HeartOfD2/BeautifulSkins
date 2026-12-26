@@ -640,8 +640,8 @@ end
 -- Since 1.44.0 an untracked goal wears the pin's bronze twin (media\PinInactive, UI/Art.lua ns.GoalPinFile): a journey
 -- planned but not guided, and every RestedXP journey from 1.45.0 on, where SPF leaves the directions to RestedXP
 -- (UI/Arrow.lua DirectionsShown, #1246). It takes the tint as the gold pin does.
--- OpenMap draws the game's waypoint on its stitched map itself (Map/Nav.lua, pin set "waypoint"); while SPF guides,
--- that waypoint is SPF's next bend and takes the tint too, the player's own waypoint keeps its gold.
+-- OpenMap draws the game's waypoint on its stitched map itself (Map/Nav.lua, pin set "waypoint"). That marker
+-- takes the tint too, whoever set the waypoint (SPF, our Marker.lua or the player) and whether it is followed or not.
 --
 -- World map: SPF keeps its pins on frames of its own, because anything written into the map taints Forever's gamepad
 -- interface (SPF: UI/Canvas.lua). We only read the canvas's children to find SPF's pin frames, and hook SPF's pins,
@@ -784,7 +784,7 @@ end
 local function PaintMark(tex)
     local m = marks[tex]
     local tint = S.tint
-    if tint and not m.plain and (m.forced or m.pin or MARK_ATLAS[m.atlas]) then
+    if tint and (m.forced or m.pin or MARK_ATLAS[m.atlas]) then
         tex:SetDesaturated(true)
         tex:SetVertexColor(tint[1], tint[2], tint[3])
     else
@@ -978,44 +978,37 @@ local function WatchMap()
     if not (type(map) == "table" and map:IsVisible()) then watcher:Hide() end
 end
 
--- Whether the game's waypoint is SPF's bend (one check for everything: EngineSPF.lua SPF.Bend).
-local function IsBend()
-    return ns.SPF.Bend() ~= nil
-end
-
--- OpenMap's marker of the game's waypoint (a pin of its set "waypoint", made anew on every waypoint change). It is made
--- inside the waypoint's write; SPF notes its bend right after that write, so the marker is judged again a frame later.
+-- OpenMap's marker of the game's waypoint (a pin of its set "waypoint", made anew on every waypoint change).
 local function HookOpenMap()
     if S.openMapHooked then return end
     local om = rawget(_G, "OpenMap")
     local stitch = type(om) == "table" and om.MapStitch
     if type(stitch) ~= "table" or type(stitch.AddPin) ~= "function" or type(stitch.GetPinSet) ~= "function" then return end
     S.openMapHooked = true
-    hooksecurefunc(stitch, "AddPin", function(set)
-        if set == nil or set ~= stitch.GetPinSet("waypoint") or type(set.pins) ~= "table" then return end
-        local pin = set.pins[#set.pins]
+    local function MarkLast(set)
+        local pin = type(set) == "table" and type(set.pins) == "table" and set.pins[#set.pins]
         local icon = type(pin) == "table" and pin.Icon
         if type(icon) ~= "table" then return end
         Mark(icon)
-        local function Judge()
-            marks[icon].plain = not IsBend()
-            PaintMark(icon)
-        end
-        Judge()
-        C_Timer.After(0, Judge)
+        marks[icon].forced = true -- followed or not: OpenMap has an atlas for each
+        PaintMark(icon) -- OpenMap uses its pins again and takes the greying off after the atlas: gold under the accent
+    end
+    MarkLast(stitch.GetPinSet("waypoint")) -- there already
+    hooksecurefunc(stitch, "AddPin", function(set)
+        if set ~= nil and set == stitch.GetPinSet("waypoint") then MarkLast(set) end
     end)
 end
 
 -- ---------------------------------------------------------------------------------------------------------------
--- Minimap: the game's own waypoint. While SPF guides, the game's waypoint is SPF's next bend, and the client draws it on
--- the minimap itself: no texture an addon could tint. A marker of ours in the accent sits over it instead (addon
+-- Minimap: the game's own waypoint (SPF's next bend, PathLab's corner from our Marker.lua, or the player's). The client
+-- draws it on the minimap itself: no texture an addon could tint. A marker of ours in the accent sits over it instead (addon
 -- textures draw over the minimap's own icons), placed as SPF places its goal there (UI/Route.lua MinimapView and
 -- MinimapPoint, inverted): the offset in yards over the minimap's view radius, turned with the player while the minimap
--- rotates, held on the rim (round, or square by the GetMinimapShape convention) when the bend is off the minimap, a
--- little faded there as SPF does. Only for SPF's bend: the player's own waypoint keeps the game's look.
+-- rotates, held on the rim (round, or square by the GetMinimapShape convention) when it is off the minimap, a
+-- little faded there as SPF does. Followed or not: a new waypoint is followed only a moment after it is set.
 local MINIMAP_WP_SIZE = 20
 local MINIMAP_WP_EDGE_ALPHA = 0.6
-local MINIMAP_WP_EVERY = 0.05 -- seconds between placements (the minimap turns with every step of a mouse turn)
+local MINIMAP_WP_EVERY = 0.5 -- seconds between looks at the waypoint, beside its event; placed in every frame
 local MINIMAP_WP_ATLAS = { "Waypoint-MapPin-Minimap-Tracked", "Waypoint-MapPin-Tracked" }
 
 -- Secret values are never compared or calculated with: they count as unreadable.
@@ -1023,10 +1016,10 @@ local function Number(v)
     return ns.CanAccess(v) and type(v) == "number"
 end
 
--- The bend's world position (continent, x, y) while the game's waypoint is SPF's bend.
-local function BendWorldPos()
-    local _, _, _, cont, wx, wy = ns.SPF.Bend()
-    return cont, wx, wy
+-- The world position (continent, x, y) of the game's waypoint.
+local function WaypointWorldPos()
+    local mapID, x, y = ns.ReadWaypoint()
+    if mapID then return ns.WorldPos(mapID, x, y) end
 end
 
 -- u, v on the minimap's face (-1..1 from its centre, east and north), and whether it is held on the rim.
@@ -1072,15 +1065,11 @@ local function MinimapWaypointFrame()
     f.mark:SetDesaturated(true)
     f.mark:Hide()
     f.wait = 0
-    f:SetScript("OnUpdate", function(self, elapsed)
-        self.wait = self.wait - elapsed
-        if self.wait > 0 then return end
-        self.wait = MINIMAP_WP_EVERY
+    local cont, wx, wy
+    local function Place(self)
         local tint = S.tint
-        local cont, wx, wy
-        if tint then cont, wx, wy = BendWorldPos() end
         local u, v, edge
-        if cont then u, v, edge = MinimapSpot(cont, wx, wy) end
+        if tint and cont then u, v, edge = MinimapSpot(cont, wx, wy) end
         if not u then
             self.mark:Hide()
             return
@@ -1090,6 +1079,19 @@ local function MinimapWaypointFrame()
         self.mark:SetVertexColor(tint[1], tint[2], tint[3])
         self.mark:SetAlpha(edge and MINIMAP_WP_EDGE_ALPHA or 1)
         self.mark:Show()
+    end
+    f:SetScript("OnUpdate", function(self, elapsed)
+        self.wait = self.wait - elapsed
+        if self.wait <= 0 then
+            self.wait = MINIMAP_WP_EVERY
+            cont, wx, wy = WaypointWorldPos()
+        end
+        Place(self)
+    end)
+    f:RegisterEvent("USER_WAYPOINT_UPDATED")
+    f:SetScript("OnEvent", function(self)
+        cont, wx, wy = WaypointWorldPos()
+        Place(self)
     end)
     S.minimapWp = f
     return f

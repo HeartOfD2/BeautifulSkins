@@ -2,6 +2,7 @@
 -- Forever places that marker but reports the state Invalid for it, which the game shows at opacity 0. Its own
 -- SetTargetAlphaForState changes that. The function is there in 1.60.1 and, meant for addons, in 1.60.2, where
 -- C_Navigation is closed to addons; the marker's regions are fields up to 1.60.1 and behind Get functions from 1.60.2 on.
+-- Part of the navigation: with "skins only" nothing is touched.
 -- With Waypoint UI running nothing is touched: it draws its own marker and hides the game's.
 local _, ns = ...
 
@@ -88,7 +89,7 @@ end)
 
 ns.RegisterRefresh(function()
     if not ns.db then return end
-    local want = ns.db.nav.gameMarker == true and GameMarker.Available()
+    local want = ns.NavigationOn() and ns.db.nav.gameMarker == true and GameMarker.Available()
     if not want and not on then return end
     local frame = Frame()
     if not frame then return end

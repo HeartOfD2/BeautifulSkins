@@ -27,11 +27,14 @@ ns.locales.deDE = {
     ["Downwards"] = "unten",
     ["Drag the placeholders to where the windows should dock."] =
         "Platzhalter dorthin ziehen, wo die Fenster andocken sollen.",
-    ["EllesmereUI has not applied its skin to BeautifulRestedXP: the guide window skin is off (it returns after /reload once the skin is applied)."] = "EllesmereUI hat seinen Skin nicht auf BeautifulRestedXP angewendet: Der Guide-Fenster-Skin ist aus (er kommt nach /reload zurück, sobald der Skin angewendet wird).",
-    ["EllesmereUIBlizzardSkin is not loaded: the guide window skin is off and the colours use the fallback or custom colour."] = "EllesmereUIBlizzardSkin ist nicht geladen: Der Guide-Fenster-Skin ist aus, die Farben nutzen die Ersatzfarbe oder die eigene Farbe.",
+    ["EllesmereUI has not applied its skin to BeautifulRestedXP: the guide window skin is off (it returns after /reload once the skin is applied)."] =
+        "EllesmereUI hat seinen Skin nicht auf BeautifulRestedXP angewendet: Der Guide-Fenster-Skin ist aus (er kommt nach /reload zurück, sobald der Skin angewendet wird).",
+    ["EllesmereUIBlizzardSkin is not loaded: the guide window skin is off and the colours use the fallback or custom colour."] =
+        "EllesmereUIBlizzardSkin ist nicht geladen: Der Guide-Fenster-Skin ist aus, die Farben nutzen die Ersatzfarbe oder die eigene Farbe.",
     ["Follow the accent colour"] = "Akzentfarbe folgen",
     ["Follow the skin font"] = "Skin-Schrift folgen",
-    ["Follow the skin font uses the font chosen under General > Appearance (with EllesmereUI: its font). The game font is the client's default font."] = "„Skin-Schrift folgen“ nutzt die unter Allgemein > Aussehen gewählte Schrift (mit EllesmereUI: dessen Schrift). Die Spielschrift ist die Standardschrift des Clients.",
+    ["Follow the skin font uses the font chosen under General > Appearance (with EllesmereUI: its font). The game font is the client's default font."] =
+        "„Skin-Schrift folgen“ nutzt die unter Allgemein > Aussehen gewählte Schrift (mit EllesmereUI: dessen Schrift). Die Spielschrift ist die Standardschrift des Clients.",
     ["FONT"] = "SCHRIFT",
     ["Font"] = "Schrift",
     ["Fonts"] = "Schriftarten",
@@ -42,6 +45,7 @@ ns.locales.deDE = {
     ["Guide skin off."] = "Guide-Skin aus.",
     ["Guide skin on."] = "Guide-Skin an.",
     ["GUIDE WINDOW"] = "GUIDE-FENSTER",
+    ["Guide window"] = "Guide-Fenster",
     ["guide window skin off"] = "Guide-Fenster-Skin aus",
     ["guide window skinned"] = "Guide-Fenster gestylt",
     ["Hide in combat"] = "Im Kampf ausblenden",
@@ -50,16 +54,20 @@ ns.locales.deDE = {
         "Wie viele kommende Schritte aufgelistet werden. Das bestimmt auch die Fensterhöhe; das Mausrad scrollt durch den ganzen Guide.",
     ["How strongly the accent colour tints the window background."] =
         "Wie stark die Akzentfarbe den Fensterhintergrund tönt.",
-    ["Keeps RestedXP's group steps window on the edge of the guide window, to the right of it by default, and moves it along with the guide window. Drag it along the edge or to another edge. Dropped away from the window it moves freely (this option turns off); dropped next to an edge it docks again (on)."] = "Hält das Gruppenschritte-Fenster von RestedXP am Rand des Guide-Fensters (standardmäßig rechts daneben) und bewegt es mit. Am Rand entlang oder an eine andere Kante ziehen. Weit weg losgelassen ist es frei verschiebbar (Option geht aus), dicht an einer Kante losgelassen dockt es wieder an (an).",
-    ["Keeps RestedXP's item and target boxes on the edge of the window. Drag a box (Alt, if RestedXP locks its frames) to move it along the edge or to another edge. Changes apply outside of combat."] = "Hält die Gegenstands- und Zielboxen von RestedXP am Fensterrand. Eine Box ziehen (mit Alt, falls RestedXP seine Fenster sperrt), um sie am Rand entlang oder an eine andere Kante zu schieben. Änderungen wirken außerhalb des Kampfes.",
+    ["Keeps RestedXP's group steps window on the edge of the guide window, to the right of it by default, and moves it along with the guide window. Drag it along the edge or to another edge. Dropped away from the window it moves freely (this option turns off); dropped next to an edge it docks again (on)."] =
+        "Hält das Gruppenschritte-Fenster von RestedXP am Rand des Guide-Fensters (standardmäßig rechts daneben) und bewegt es mit. Am Rand entlang oder an eine andere Kante ziehen. Weit weg losgelassen ist es frei verschiebbar (Option geht aus), dicht an einer Kante losgelassen dockt es wieder an (an).",
+    ["Keeps RestedXP's item and target boxes on the edge of the window. Drag a box (Alt, if RestedXP locks its frames) to move it along the edge or to another edge. Changes apply outside of combat."] =
+        "Hält die Gegenstands- und Zielboxen von RestedXP am Fensterrand. Eine Box ziehen (mit Alt, falls RestedXP seine Fenster sperrt), um sie am Rand entlang oder an eine andere Kante zu schieben. Änderungen wirken außerhalb des Kampfes.",
     ["Layout"] = "Layout",
     ["Left"] = "Links",
     ["Level %s-%s"] = "Stufe %s-%s",
+    ["Level splits"] = "Level-Zeiten",
     ["Next step"] = "Nächster Schritt",
     ["None"] = "Keiner",
     ["Off"] = "Aus",
     ["Off: progress bars use the accent colour."] = "Aus: Die Fortschrittsbalken nutzen die Akzentfarbe.",
-    ["Off: the accent colour set on the Colors page is used."] = "Aus: Es gilt die Akzentfarbe von der Seite Farben.",
+    ["Off: the accent colour set on the Colors page is used."] =
+        "Aus: Es gilt die Akzentfarbe von der Seite Farben.",
     ["Off: the window colour comes from the accent tint. Examples: 161618 or 0F172A."] =
         "Aus: Die Fensterfarbe kommt aus der Akzent-Tönung. Beispiele: 161618 oder 0F172A.",
     ["Own progress colour"] = "Eigene Fortschrittsfarbe",
@@ -84,8 +92,11 @@ ns.locales.deDE = {
         "RestedXP Guides im Skin-Look: Fenster, Schritte und Farben.",
     ["RestedXP settings are not available."] = "Die RestedXP-Einstellungen sind nicht verfügbar.",
     ["RestedXP standard"] = "RestedXP-Standard",
-    ["RestedXP's beta window v2 replaces the classic window that BeautifulRestedXP styles. On: v2 is switched off in RestedXP; type /reload afterwards."] = "Das Beta-Fenster v2 von RestedXP ersetzt das klassische Fenster, das BeautifulRestedXP gestaltet. An: v2 wird in RestedXP abgeschaltet; danach /reload eingeben.",
-    ["RestedXP's guide window v2 was switched off so BeautifulRestedXP can style the classic window. Type /reload to apply."] = "Das Guide-Fenster v2 von RestedXP wurde abgeschaltet, damit BeautifulRestedXP das klassische Fenster gestalten kann. Mit /reload wird es übernommen.",
+    ["RestedXP's arrow"] = "Pfeil von RestedXP",
+    ["RestedXP's beta window v2 replaces the classic window that BeautifulRestedXP styles. On: v2 is switched off in RestedXP; type /reload afterwards."] =
+        "Das Beta-Fenster v2 von RestedXP ersetzt das klassische Fenster, das BeautifulRestedXP gestaltet. An: v2 wird in RestedXP abgeschaltet; danach /reload eingeben.",
+    ["RestedXP's guide window v2 was switched off so BeautifulRestedXP can style the classic window. Type /reload to apply."] =
+        "Das Guide-Fenster v2 von RestedXP wurde abgeschaltet, damit BeautifulRestedXP das klassische Fenster gestalten kann. Mit /reload wird es übernommen.",
     ["Restyle RestedXP"] = "RestedXP umgestalten",
     ["Right"] = "Rechts",
     ["Right-click to pick a guide"] = "Rechtsklick, um einen Guide zu wählen",
@@ -93,10 +104,13 @@ ns.locales.deDE = {
     ["Sets RestedXP's own theme setting to the BeautifulRestedXP theme. Off: RestedXP's previous theme."] =
         "Stellt RestedXPs eigene Theme-Einstellung auf das BeautifulRestedXP-Theme. Aus: das vorherige Theme von RestedXP.",
     ["Show header"] = "Kopfzeile anzeigen",
-    ["Shows placeholders for the item and target boxes and the group steps window, so you can dock them without a group or a quest (/brxp place). RestedXP's \"Lock Frames\" is lifted while it runs."] = "Zeigt Platzhalter für Gegenstands- und Ziel-Box und das Gruppenschritte-Fenster, damit du sie ohne Gruppe oder Quest andocken kannst (/brxp place). RestedXPs „Fenster sperren“ ist währenddessen aufgehoben.",
+    ["Shows placeholders for the item and target boxes and the group steps window, so you can dock them without a group or a quest (/brxp place). RestedXP's \"Lock Frames\" is lifted while it runs."] =
+        "Zeigt Platzhalter für Gegenstands- und Ziel-Box und das Gruppenschritte-Fenster, damit du sie ohne Gruppe oder Quest andocken kannst (/brxp place). RestedXPs „Fenster sperren“ ist währenddessen aufgehoben.",
     ["SIZES"] = "GRÖSSEN",
-    ["Skinning of BeautifulRestedXP is switched off in EllesmereUI (Third-Party Addons): the guide window skin is off (it returns after /reload once skinning is on)."] = "Das Skinning von BeautifulRestedXP ist in EllesmereUI ausgeschaltet (Fremd-Addons): Der Guide-Fenster-Skin ist aus (er kommt nach /reload zurück, sobald das Skinning an ist).",
-    ["Skinning of other addons is switched off in EllesmereUI: the guide window skin is off (it returns after /reload once skinning is on)."] = "Das Skinning anderer Addons ist in EllesmereUI ausgeschaltet: Der Guide-Fenster-Skin ist aus (er kommt nach /reload zurück, sobald das Skinning an ist).",
+    ["Skinning of BeautifulRestedXP is switched off in EllesmereUI (Third-Party Addons): the guide window skin is off (it returns after /reload once skinning is on)."] =
+        "Das Skinning von BeautifulRestedXP ist in EllesmereUI ausgeschaltet (Fremd-Addons): Der Guide-Fenster-Skin ist aus (er kommt nach /reload zurück, sobald das Skinning an ist).",
+    ["Skinning of other addons is switched off in EllesmereUI: the guide window skin is off (it returns after /reload once skinning is on)."] =
+        "Das Skinning anderer Addons ist in EllesmereUI ausgeschaltet: Der Guide-Fenster-Skin ist aus (er kommt nach /reload zurück, sobald das Skinning an ist).",
     ["Step numbers"] = "Schrittnummern",
     ["STEPS"] = "SCHRITTE",
     ["Subtle"] = "Dezent",
@@ -124,7 +138,8 @@ ns.locales.deDE = {
     ["Use the theme in RestedXP"] = "Theme in RestedXP verwenden",
     ["Which edge of the window stays in place when its height changes."] =
         "Welche Kante des Fensters stehen bleibt, wenn sich die Höhe ändert.",
-    ["Which edge of the window the item and target boxes sit on. Automatic uses the bottom edge unless there is no room under the window."] = "An welcher Fensterkante die Gegenstands- und Zielboxen sitzen. Automatisch nimmt die Unterkante, außer darunter ist kein Platz.",
+    ["Which edge of the window the item and target boxes sit on. Automatic uses the bottom edge unless there is no room under the window."] =
+        "An welcher Fensterkante die Gegenstands- und Zielboxen sitzen. Automatisch nimmt die Unterkante, außer darunter ist kein Platz.",
     ["Window colour"] = "Fensterfarbe",
     ["Window grows"] = "Fenster wächst nach",
     ["Window opacity"] = "Fenster-Deckkraft",

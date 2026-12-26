@@ -13,6 +13,7 @@
 -- click, WorldMap.lua DropAtCursor) gets a wrapper that stops it while pins are off. A post-hook comes too late: OpenMap
 -- has already replaced the game's waypoint, which during a journey is Shortest Path Forever's bend, and SPF then loses
 -- its guidance. The wrapper only touches OpenMap's own module table (no Blizzard code) and passes through otherwise.
+-- Also here: one waypoint, one pin (OnePin below).
 local _, ns = ...
 
 local M = ns.Modules.Register("openmapTools", { addon = "OpenMap", label = "OpenMap: pins and quill" })
@@ -212,6 +213,37 @@ local function StopQuill(mod, on, _, _, sess)
 end
 
 ---------------------------------------------------------------------------
+-- One waypoint, one pin
+---------------------------------------------------------------------------
+
+-- OpenMap draws the game's waypoint itself and hides the game's own pin for it whenever the map's provider makes it
+-- (Map/Nav.lua HideBlizzardPin). ShortestPathForever shows that pin again one frame later, after every change of a waypoint
+-- it does not guide to (Journey/JourneyGuide.lua HideGuideWaypointPin: provider.pin:SetShown): two pins, one on the other.
+-- The game itself uses Show, so only that call is undone, and only on OpenMap's own map.
+local onePin = setmetatable({}, { __mode = "k" }) -- the pins that are watched; the map reuses them
+
+local function WatchPin(provider, mod)
+    local pin = provider.pin
+    if type(pin) ~= "table" or onePin[pin] or type(pin.SetShown) ~= "function" then return end
+    onePin[pin] = true
+    hooksecurefunc(pin, "SetShown", ns.Guard("openmapTools", function(self, shown)
+        if shown and mod.IsStitched() then self:Hide() end
+    end))
+end
+
+local function OnePin(mod)
+    local map = rawget(_G, "WorldMapFrame")
+    if type(map) ~= "table" or type(map.dataProviders) ~= "table" or type(mod.IsStitched) ~= "function" then return end
+    for provider in pairs(map.dataProviders) do
+        -- the waypoint's provider, found as OpenMap finds it: by a method only it has
+        if type(provider) == "table" and provider.OnWayPointLocationToggleUpdate and type(provider.RefreshAllData) == "function" then
+            WatchPin(provider, mod)
+            hooksecurefunc(provider, "RefreshAllData", ns.Guard("openmapTools", function(self) WatchPin(self, mod) end))
+        end
+    end
+end
+
+---------------------------------------------------------------------------
 -- Switches
 ---------------------------------------------------------------------------
 
@@ -251,5 +283,6 @@ function M.Enable()
         if not OM.PinsOn() and type(mod.PinsShown) == "function" and mod.PinsShown() then mod:TogglePins(false) end
     end)
     Hook(mod, "ToggleSketch", StopQuill)
+    OnePin(mod)
     OM.Apply()
 end

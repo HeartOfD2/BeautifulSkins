@@ -105,6 +105,7 @@ Compat.contract = {
     { cap = "Nodes", kind = "frame", name = "Attune_Title_*", when = "window" },
     { cap = "Nodes", kind = "frame", name = "Attune_Type_*", when = "window" },
     { cap = "Nodes", kind = "frame", name = "Attune_Notif_*", when = "window" },
+    { cap = "Nodes", kind = "frame", name = "Attune_IconFrame_*", when = "window", nilable = true }, -- since 16001-53
     { cap = "Nodes", kind = "frame", name = "Attune_NotifText_*", when = "window" },
     { cap = "Lines", kind = "frame", name = "Attune_Line1_*", when = "window" },
     { cap = "Lines", kind = "frame", name = "Attune_Line2_*", when = "window" },

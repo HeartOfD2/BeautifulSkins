@@ -17,11 +17,11 @@ local kit = ns.host.RowKit(ns, Changed)
 local Row, ColorRow, ColorOf, Header, Note, Percent = kit.Row, kit.ColorRow, kit.ColorOf, kit.Header, kit.Note, kit.Percent
 
 local function Nav() return ns.db.nav end
-local function ArrowOn() return Nav().showArrow ~= false end
+local ArrowOn = ns.NavigationOn
 local function HasSPF() return ns.SPF.Loaded() end
 local function HasPathLab() return ns.Engines.PATHLAB.Available() end
 local function HasRXP() return ns.Rxp() ~= nil end
-local function GameMarkerOn() return Nav().gameMarker == true and ns.GameMarker.Available() end
+local function GameMarkerOn() return ArrowOn() and Nav().gameMarker == true and ns.GameMarker.Available() end
 local function Leads(key) return ns.Engines.Current().key == key end
 
 -- A setting that lives in SPF. kind: toggle | slider | dropdown (values/order as Row; the value is SPF's string).
@@ -47,9 +47,15 @@ end
 -- Targets & route
 ---------------------------------------------------------------------------
 
+-- Also for the setup window (Setup.lua): labels by key, and their order.
+ns.RouterChoices = kit.Values({ AUTO = L["Automatic"], SPF = "ShortestPathForever", PATHLAB = "PathLab", DIRECT = L["Straight line"] },
+    { "AUTO", "SPF", "PATHLAB", "DIRECT" })
+ns.ListButtonChoices = kit.Values({ ALWAYS = L["Always"], HOVER = L["On mouseover"], OFF = L["Off"] },
+    { "ALWAYS", "HOVER", "OFF" })
+
 -- Who plans the way right now, and why it is not the chosen one.
 local function RouterText()
-    if not ArrowOn() then return L["The arrow is off: other addons keep their own targets, arrows and settings."] end
+    if not ArrowOn() then return L["Skins only: other addons keep their own targets, arrows and settings."] end
     local engine, configured = ns.Engines.Current()
     local version = engine.Version and engine.Version()
     local text = L["Planned by: %s"]:format(engine.title .. (version and " " .. version or ""))
@@ -59,19 +65,34 @@ local function RouterText()
     return text
 end
 
+-- "Skins only": one switch for each arrow another addon has on the screen.
+local function OtherArrowRow(index)
+    local entry = ns.OtherArrows.ALL[index]
+    return {
+        type = "toggle", text = L["Show the arrow of %s"]:format(entry.title),
+        cond = function() return ns.OtherArrows.Found(entry) end,
+        enabled = function() return not ArrowOn() end,
+        get = function() return ns.OtherArrows.IsShown(entry.key) end,
+        set = function(value)
+            ns.OtherArrows.SetShown(entry.key, value)
+            ns.Nav.OnOptionChanged()
+        end,
+        tip = L["Counts while the navigation is off. Off only hides the arrow: the addon keeps working and gets its setting back when you switch this on again."],
+    }
+end
+
 local function TargetRows()
     local sizeGet, sizeSet = Percent(1)
     return {
-        Header("ARROW"),
-        Row("nav", "showArrow", "toggle", "Show our arrow", {
-            page = true, route = true,
-            tip = "One arrow for everything: it always points at the next waypoint on the way to your target. While it is on, ShortestPathForever and PathLab set no targets of their own, their arrows and RestedXP's are hidden, and Waypoint UI's \"RestedXP support\", \"Auto-Track Pin\", \"Use Waypoint UI Map Pins\" and \"Enable Pathfinding\" are off. Off gives all of them their settings back.",
-        }),
+        Header("NAVIGATION"),
+        { type = "toggle", text = L["Navigation"], refresh = true, get = ns.NavigationOn, set = ns.SetNavigation,
+            tip = L["One arrow for everything, with a target list and a marker in the world: it always points at the next waypoint on the way to your target. While it is on, ShortestPathForever and PathLab set no targets of their own, their arrows and RestedXP's are hidden, and Waypoint UI's \"RestedXP support\", \"Auto-Track Pin\", \"Use Waypoint UI Map Pins\" and \"Enable Pathfinding\" are off. Off: only the skins, and all of them get their settings back."] },
+        { type = "button", text = L["Set up navigation"], onClick = function() ns.Setup.Open() end,
+            tip = L["Opens the small window that asks whether you want the navigation, who plans the way, and how much of it you see."] },
 
         Header("ROUTE"),
         Row("nav", "router", "dropdown", "Who plans the way", {
-            values = { AUTO = L["Automatic"], SPF = "ShortestPathForever", PATHLAB = "PathLab", DIRECT = L["Straight line"] },
-            order = { "AUTO", "SPF", "PATHLAB", "DIRECT" }, page = true, route = true, enabled = ArrowOn,
+            choices = ns.RouterChoices, page = true, route = true, enabled = ArrowOn,
             tip = "Automatic takes ShortestPathForever, else PathLab, else the straight line. A switch takes effect at once; your target moves along.",
         }),
         { type = "text", get = RouterText },
@@ -87,12 +108,12 @@ local function TargetRows()
         }),
 
         Header("MARKER IN THE WORLD"),
-        Row("nav", "worldMarker", "toggle", "Mark the next waypoint in the world", {
+        Row("nav", "worldMarker", "toggle", "Show a marker at the next waypoint", {
             route = true, enabled = ArrowOn,
-            tip = "The next waypoint is also set as the game's waypoint, so that the marker in the world (or Waypoint UI) shows it. The arrow works without it.",
+            tip = "A symbol with the distance floats in the world at the place you go to next. Waypoint UI draws it, or the game's own marker. The arrow works without it.",
         }),
         Row("nav", "gameMarker", "toggle", "Show the game's marker", {
-            page = true, enabled = ns.GameMarker.Available,
+            page = true, enabled = function() return ArrowOn() and ns.GameMarker.Available() end,
             tip = "The game has a marker with the distance of its own, but keeps it invisible. This shows it: a stand-in for Waypoint UI, and only available while Waypoint UI is not running. It marks everything the game tracks, also quests and your own pins.",
         }),
         Row("nav", "gameMarkerColor", "dropdown", "Marker colour", {
@@ -113,9 +134,20 @@ local function TargetRows()
             route = true, enabled = ArrowOn,
             tip = "Without a running guide the arrow leads to the quest you track.",
         }),
+
+        Header("ARROWS OF OTHER ADDONS", function() return #ns.OtherArrows.List() > 0 end),
+        Row("guideArrow", "skin", "toggle", "Restyle RestedXP's arrow", {
+            cond = HasRXP,
+            tip = "RestedXP's own arrow with our shape, the accent colour and the skin font. You see it while the navigation is off, or when our arrow has no target. Size and place are set in RestedXP.",
+        }),
+        OtherArrowRow(1), OtherArrowRow(2), OtherArrowRow(3), OtherArrowRow(4),
+        Row("guideArrow", "pathlab", "toggle", "Restyle PathLab's arrow", {
+            cond = HasPathLab,
+            tip = "PathLab's arrow on the screen with our shape, the accent colour and the skin font. Its place is set in PathLab.",
+        }),
         Row("nav", "hideRxpArrow", "toggle", "Hide RestedXP's own arrow", {
             cond = HasRXP, guideArrow = true, enabled = ArrowOn,
-            tip = "Makes RestedXP's arrow invisible, so only one arrow is shown. RestedXP keeps working behind it. Off shows it again and puts your previous RestedXP setting back.",
+            tip = "Makes RestedXP's arrow invisible while ours has a target, so only one arrow is shown. RestedXP keeps working behind it. Off shows it again and puts your previous RestedXP setting back.",
         }),
 
         Header("RESET"),
@@ -146,7 +178,7 @@ local function ArrowRows()
     local scaleGet, scaleSet = Percent(0.70)
     return {
         PreviewRow(),
-        Note(L["The arrow is switched off (Navigation > Targets & route)."], function() return not ArrowOn() end),
+        Note(L["The navigation is off. Switch it on under Navigation > Targets & route or with /bnav setup."], function() return not ArrowOn() end),
         Header("LOOK"),
         Row("nav", "style", "dropdown", "Arrow style", {
             values = { CHEVRON = L["Chevron"], RING = L["Ring"], PILL = L["Pill"], CLASSIC = L["Classic"] },
@@ -170,9 +202,8 @@ local function ArrowRows()
         Row("nav", "showETA", "toggle", "Show arrival time", { enabled = ArrowOn }),
         Row("nav", "showName", "toggle", "Show target name", { enabled = ArrowOn }),
         Row("nav", "listButton", "dropdown", "Target list button", {
-            values = { ALWAYS = L["Always"], HOVER = L["Only under the mouse"], OFF = L["Off"] }, order = { "ALWAYS", "HOVER", "OFF" },
-            enabled = ArrowOn,
-            tip = "The button at the arrow that opens the list of all targets. The list also opens with a key, a right-click on the target button of the guide window and /bnav list. \"Only under the mouse\": invisible until you point at its place.",
+            choices = ns.ListButtonChoices, enabled = ArrowOn,
+            tip = "The button at the arrow that opens the list of all targets. The list also opens with a key, a right-click on the target button of the guide window and /bnav list. \"On mouseover\": invisible until you point at its place.",
         }),
         Row("nav", "listSide", "dropdown", "Place of the target list", {
             values = { BOTTOM = L["Below the arrow"], TOP = L["Above the arrow"] }, order = { "BOTTOM", "TOP" },
@@ -214,7 +245,7 @@ local function SpfMapRows()
     return {
         Header("MAP"),
         Row("spfSkin", "minimapRoute", "toggle", "Route and markers in the accent colour", {
-            tip = "The route, its stops and its waypoint marks take the accent colour on the minimap, the world map, the compass and the screen, instead of one colour per way of travel, and so do the boat and zeppelin lines of a hovered dock. Transport and flight master icons keep their look. Off gives ShortestPathForever's own colours back.",
+            tip = "The route, its stops and its waypoint marks take the accent colour on the minimap, the world map, the compass and the screen, instead of one colour per way of travel, and so do the boat and zeppelin lines of a hovered dock. Transport and flight master icons keep their look. Every waypoint takes it too, on OpenMap's map and on the minimap. Off gives the addons' own colours back.",
         }),
         SpfRow("mapRoutes", "toggle", "Show routes on the world map", {
             tip = "Boat and zeppelin routes, drawn while you point at a dock.",

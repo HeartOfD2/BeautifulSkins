@@ -163,9 +163,16 @@ ns.Held.Register("SPF", {
 -- mapPinRoutes: an SPF that does not lead would take every marker we set (Marker.lua) for a pin of the player and start a
 -- journey there; real pins become a target through Marker.lua.
 -- arrow: SPF writes its bends as the game's waypoint only with its arrow on (the arrow itself is hidden below).
+-- restedxpArrow (navigation off): with its arrow hidden for "skins only", SPF would still put RestedXP's away for it.
 function SPF.Holds(on, leading)
-    if not on then return {} end
-    local holds = { restedxp = false, focusedQuest = false }
+    local holds = {}
+    if not on then
+        if ns.OtherArrows.Hidden("SPF") and ns.Held.Theirs("SPF", "restedxpArrow") == "shortestPath" then
+            holds.restedxpArrow = "restedxp"
+        end
+        return holds
+    end
+    holds.restedxp, holds.focusedQuest = false, false
     if leading then
         holds.journey = true
         holds.arrow = ns.db.nav.worldMarker ~= false
@@ -179,6 +186,11 @@ function SPF.Holds(on, leading)
         if SPF.Get(key) == nil then holds[key] = nil end
     end
     return holds
+end
+
+function SPF.CanHideArrow()
+    local api = SPF.Api()
+    return api ~= nil and type(api.SetArrowShown) == "function"
 end
 
 -- SPF's own screen arrow would be a second one beside ours. SetArrowShown is forgotten with a reload.

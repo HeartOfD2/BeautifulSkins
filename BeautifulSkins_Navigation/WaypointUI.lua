@@ -39,7 +39,7 @@ end
 
 function WUI.Sync()
     if not ns.db then return end
-    local on = ns.db.nav.showArrow ~= false
+    local on = ns.NavigationOn()
     ns.Held.Apply("WUI", on and HOLDS or {})
     if on then ClearRestedNavigation() end
 end

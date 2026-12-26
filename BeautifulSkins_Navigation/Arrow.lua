@@ -185,8 +185,8 @@ local function SavePoint()
     if ns.db.nav.centerLock then CentreOnScreen() end
 end
 
--- Mouse on the arrow: always while unlocked (dragging); while locked only with Shift held, for Shift-click = target
--- switch. Otherwise a locked arrow never catches clicks meant for the world.
+-- Mouse on the arrow: always while unlocked (dragging); while locked only with Shift held, for Shift-click = next
+-- target. Otherwise a locked arrow never catches clicks meant for the world.
 local moved = false -- the left button dragged since it went down: no Shift-click then
 
 local function MouseWanted()
@@ -252,7 +252,7 @@ local function Layout()
     arrow:SetScale(Clamp(nav.scale, 0.5, 2, 0.70))
     arrow:SetAlpha(Clamp(nav.alpha, 0.2, 1, 1))
     if not dragging then ApplyPoint() end
-    arrow:EnableMouse(MouseWanted()) -- a locked arrow catches clicks only while Shift is held (target switch)
+    arrow:EnableMouse(MouseWanted()) -- a locked arrow catches clicks only while Shift is held (next target)
 
     accentR, accentG, accentB = ns.Accent()
     etaText:SetTextColor(accentR, accentG, accentB, 1)
@@ -413,7 +413,7 @@ local function Update()
     local nav = ns.db and ns.db.nav
     current.angle, current.mode = nil, nil
     if not nav then current.kind = "NONE"; return false end
-    if nav.showArrow == false then current.kind = "OFF"; return false end
+    if not ns.NavigationOn() then current.kind = "OFF"; return false end
     if nav.hideCombat and InCombatLockdown() then current.kind = "COMBAT"; return false end
     if ns.InInstance() then current.kind = "INSTANCE"; return false end
     local t = ns.Target()
@@ -549,7 +549,7 @@ arrow:SetScript("OnMouseUp", function(_, button)
     if button == "RightButton" then
         CenterHorizontally()
     elseif button == "LeftButton" and IsShiftKeyDown() and not moved then
-        ns.Nav.Switch(false) -- Shift-click: guide's target <-> your own
+        ns.TargetList.Cycle() -- Shift-click: the next target
     end
 end)
 

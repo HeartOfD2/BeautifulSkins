@@ -34,9 +34,7 @@ local taken = {} -- [engine key] = the journey taken over from the engine that d
 local lastTry, goneSince, deadUntil = -RETRY, nil, 0
 local restored = false
 
-local function ArrowOn()
-    return ns.db ~= nil and ns.db.nav.showArrow ~= false
-end
+local ArrowOn = ns.NavigationOn
 
 ---------------------------------------------------------------------------
 -- The choice, kept per character
@@ -281,6 +279,7 @@ end
 local reported = false
 local function SafeTick()
     local ok, err = pcall(Tick)
+    ns.GuideArrow.Cover(ok and aim ~= nil and ns.Arrow.State().kind ~= "ERROR")
     if ok or reported then return end
     reported = true -- one report, not five a second
     geterrorhandler()(err)
@@ -302,12 +301,16 @@ local function Changed()
     if ns.Arrow then ns.RefreshAll() end
 end
 
--- A target of the player's: leads at once.
-function Nav.Choose(goal)
+local function Kept(goal)
+    return AsChoice(goal, goal.kind == "foreign" and "list" or goal.kind)
+end
+
+-- A target of the player's: leads at once. keep: one of theirs that stays at hand meanwhile (Nav.Last).
+function Nav.Choose(goal, keep)
     if not (goal and ArrowOn()) then return end
     local foreign = choice and choice.kind == "foreign" and choice
     if foreign then dismissed = foreign end -- its journey still runs until ours replaces it
-    other = nil
+    other = keep and Kept(keep) or nil
     SetChoice(AsChoice(goal, goal.kind == "pin" and "pin" or "list"))
     Changed()
 end
@@ -318,12 +321,12 @@ local function EndChoice()
     Changed()
 end
 
--- The player gives the lead back to guide and quest; the target stays at hand (Nav.Last).
-function Nav.Release()
+-- The player gives the lead back to guide and quest; the target stays at hand (Nav.Last), or the one to keep.
+function Nav.Release(keep)
     local left = choice
     if not left then return end
     EndChoice()
-    other = AsChoice(left, left.kind == "foreign" and "list" or left.kind)
+    other = Kept(keep or left)
 end
 
 -- A source takes its own target back; any other stays.
@@ -340,7 +343,7 @@ end
 -- again: the way out when the player ended that journey in the route addon.
 function Nav.Switch(guideOnly)
     if not ArrowOn() then
-        ns.Say(L["The arrow is switched off (Navigation > Targets & route)."])
+        ns.Say(L["The navigation is off. Switch it on under Navigation > Targets & route or with /bnav setup."])
         return
     end
     if choice then
@@ -380,7 +383,8 @@ local function ApplyHolds()
     for _, key in ipairs({ "SPF", "PATHLAB" }) do
         ns.Held.Apply(key, ns.Engines[key].Holds(on, engine.key == key))
     end
-    ns.SPF.HideArrow(on)
+    ns.SPF.HideArrow(on or ns.OtherArrows.Hidden("SPF"))
+    ns.OtherArrows.Sync()
     ns.WaypointUI.Sync()
 end
 

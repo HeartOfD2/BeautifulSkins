@@ -16,12 +16,13 @@ ns.Sources = Sources
 ---------------------------------------------------------------------------
 
 -- A RestedXP waypoint element as goal: zone and x, y in percent, or a world point (instance, wy, wx: RestedXP counts the
--- axes the other way round).
+-- axes the other way round). The world point is also the way out for a map the client cannot convert.
 local function ElementGoal(e)
     local goal
     if IsNum(e.zone) and IsNum(e.x) and IsNum(e.y) then
         goal = ns.MakeGoal(e.zone, e.x / 100, e.y / 100)
-    elseif IsNum(e.instance) and IsNum(e.wx) and IsNum(e.wy) then
+    end
+    if not goal and IsNum(e.instance) and IsNum(e.wx) and IsNum(e.wy) then
         goal = ns.WorldGoal(e.instance, e.wy, e.wx)
     end
     if not goal then return end -- may be readable again after a loading screen

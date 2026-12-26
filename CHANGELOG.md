@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.4.0 (2026-12-26)
+
+- **Skins only is the new default.** Our arrow, the target list and the marker in the world are now an option, and off after
+  this update. A small window asks once after login whether you want them; look and place of your arrow are kept. Later:
+  Navigation > Targets & route, or `/bnav setup`.
+- While the navigation is off, other addons keep their own arrows, targets and settings. The window lists the arrows it finds
+  (RestedXP, ShortestPathForever, PathLab, GearQuest), and you can hide the ones you do not want; also in the options.
+- The arrows of RestedXP and PathLab in our look, like GearQuest's: shape, accent colour and font (can be switched off).
+- With the navigation on, RestedXP's arrow comes back whenever ours has no target, so you are never left without one.
+- The arrow no longer gets lost on RestedXP steps whose map the game cannot convert, or on PathLab points without a place.
+- PathLab: the marker in the world no longer stays at the goal when a new way has corners before it.
+- The target list button is invisible until you point at it.
+- Shift-left-click on the arrow goes round all targets: guide, tracked quests, the places of your other addons and your own
+  target. Point at the arrow to see which one is next.
+- OpenMap together with ShortestPathForever: a waypoint no longer shows two pins, one on top of the other, and its marker on
+  OpenMap's map and on the minimap takes the accent colour, whoever set it.
+- Attune 16001-54: the new dragon frame of dungeon steps no longer floats on our cards.
+- EllesmereUI's Unlock Mode now shows RestedXP's windows too, so you can place them there: guide window, arrow and, when they
+  are not docked to the guide window, the item, target and group windows.
+
 ## 0.3.0 (2026-12-24)
 
 **Merry Christmas, and thank you for using BeautifulSkins!** Have a wonderful holiday season and happy adventures in Azeroth.

@@ -233,6 +233,7 @@ local function ConcealAttuneCard(node, parts)
     Skin.Alpha(OWN, parts.title, 0)
     Skin.Alpha(OWN, parts.type, 0)
     Skin.Alpha(OWN, parts.notif, 0)
+    Skin.Alpha(OWN, parts.dragon, 0) -- it frames the invisible icon; our card shows the place by its edge (d.marker)
 end
 
 local function StyleCard(step, node, parts)

@@ -6,9 +6,7 @@ local _, ns = ...
 local Try, IsNum = ns.Try, ns.IsNum
 local Sources = ns.Sources
 
-local function ArrowOn()
-    return ns.db and ns.db.nav.showArrow ~= false or false
-end
+local ArrowOn = ns.NavigationOn
 
 local function Text(v)
     return type(v) == "string" and ns.CanAccess(v) and v ~= "" and v or nil

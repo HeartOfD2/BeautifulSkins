@@ -589,6 +589,7 @@ function A.Node(stepId)
         title = _G["Attune_Title_" .. id],
         type = _G["Attune_Type_" .. id],
         notif = _G["Attune_Notif_" .. id],
+        dragon = _G["Attune_IconFrame_" .. id], -- 16001-53: elite dragon around the icon of a dungeon or raid step
         notifText = _G["Attune_NotifText_" .. id],
     }
 end

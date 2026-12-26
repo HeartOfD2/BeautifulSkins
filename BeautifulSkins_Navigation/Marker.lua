@@ -22,9 +22,7 @@ local lastWrite = -GAP
 local quiet = 0 -- > 0 while we (or something we called) write
 local judging = false
 
-local function ArrowOn()
-    return ns.db ~= nil and ns.db.nav.showArrow ~= false
-end
+local ArrowOn = ns.NavigationOn
 
 -- Calls fn; whatever it does to the waypoint counts as ours.
 function Marker.Quietly(fn, ...)
@@ -128,11 +126,13 @@ end
 
 -- A quest is tracked. RestedXP does that for the quest of its step whenever that updates, and takes the tracking from the
 -- waypoint: SPF would read it as a click of the player and stop marking its way. Put back in the same frame, before
--- anybody reads the event. Any other call is the player's, and names the quest they follow.
+-- anybody reads the event. Any other call is the player's, and names the quest they follow: also while the navigation is
+-- off, so that it starts with the quest tracked by then.
 local function OnQuest(questID)
-    if quiet > 0 or not ArrowOn() then return end
+    if quiet > 0 then return end
     local writer = Writer()
     if writer == "RXPGuides" then
+        if not ArrowOn() then return end
         local now = OnMap()
         if now and (own and ns.SamePlace(now, own, MOVE) or ns.SPF.Bend()) then Track() end
     elseif not writer then

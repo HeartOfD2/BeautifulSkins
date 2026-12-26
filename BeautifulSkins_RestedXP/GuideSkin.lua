@@ -2050,7 +2050,13 @@ local function ResetPosition()
     return true
 end
 
-ns.GuideSkin = { state = S, Request = Request, UpdateVisibility = UpdateVisibility, ResetPosition = ResetPosition,
+-- The window was placed from outside (UnlockMode.lua): the same place, held by the corner of guide.growth again.
+local function HoldWindow()
+    local f = GetFrames()
+    if f and S.skinned then AnchorWindow(f, S.growUp) end
+end
+
+ns.GuideSkin = { state = S, HoldWindow = HoldWindow, Request = Request, UpdateVisibility = UpdateVisibility, ResetPosition = ResetPosition,
     RefreshList = RefreshList, OnWheel = OnWheel,
     RefreshBoxes = BoxRequest } -- the real step boxes sit on their edge again (Placement.lua, after the mode ends)
 

@@ -11,7 +11,9 @@ local DB_NAME = "BeautifulSkinsNavigationDB"
 
 ns.DEFAULTS = {
     nav = {
-        showArrow = true, -- off: the pack leaves targets, routes and other addons' settings alone
+        -- The switch of the whole navigation (arrow, target list, marker in the world), the player's choice: off, the pack
+        -- only skins and leaves targets, routes and other addons' settings alone (ns.NavigationOn).
+        showArrow = false,
         router = "AUTO", -- AUTO | SPF | PATHLAB | DIRECT (Engines.lua)
         followQuest = true, -- without a guide the quest the player tracks is the target
         worldMarker = true, -- the next waypoint also as the game's waypoint (marker in the world, Waypoint UI)
@@ -20,7 +22,7 @@ ns.DEFAULTS = {
         transports = true, stepEndOnly = false, hideRxpArrow = true,
         style = "CHEVRON", scale = 0.70, color = "ACCENT", customColor = nil, alpha = 1.0,
         showDistance = true, showETA = true, showName = true, unit = "m",
-        listButton = "ALWAYS", -- target list button at the arrow: ALWAYS | HOVER (invisible until the mouse is on it) | OFF
+        listButton = "HOVER", -- target list button at the arrow: ALWAYS | HOVER (invisible until the mouse is on it) | OFF
         listSide = "BOTTOM", -- BOTTOM | TOP: under or above the arrow
         pathlabDotsMap = false, pathlabDotsMinimap = false, -- PathLab's way as dots instead of its line (PathLabDots.lua)
         hideCombat = false, locked = true, centerLock = false, point = { "TOP", "UIParent", "TOP", 0, -120 },
@@ -32,6 +34,10 @@ ns.DEFAULTS = {
         compass = true, -- ShortestPathForever's compass in our look
         minimapRoute = true, -- ShortestPathForever's routes and markers everywhere in the accent colour
     },
+    -- the arrows of RestedXP and PathLab in our look (GuideArrowSkin.lua, PathLabArrow.lua)
+    guideArrow = { skin = true, pathlab = true },
+    hiddenArrows = {}, -- [key] = true: arrows of other addons the player does not want with "skins only" (OtherArrows.lua)
+    -- optIn = the navigation was switched off for everyone once (OptIn below); setupSeen = the setup window was closed (Setup.lua)
     held = {}, -- [addon][key] = { was, set }: settings of other addons we changed (Held.lua)
     choices = {}, -- [character] = the target the player chose (Nav.lua)
     quests = {}, -- [character] = the quest the player tracks (Sources.lua)
@@ -106,8 +112,18 @@ local function TakeNotes(db, old)
     MergeNotes(db, held)
 end
 
+-- Up to 0.3.0 the navigation was on from the start, and the saved settings hold every default: "on" does not tell whether
+-- the player wanted it. So it goes off once for everyone (look and place stay), and the setup window offers it (Setup.lua).
+local function OptIn(db)
+    if db.optIn then return end
+    db.optIn = true
+    if type(db.nav) ~= "table" then return end
+    db.nav.showArrow = nil
+    if db.nav.listButton == "ALWAYS" then db.nav.listButton = nil end
+end
+
 -- The RestedXP pack is there only on characters with RestedXP, so this may come long after our first start: what the user
--- has set up here since then stays.
+-- has set up here since then stays, and whether the navigation is on is never taken from there.
 local function TakeOver(db)
     if db.takenOver then return end
     local pack = RestedXPPack()
@@ -118,13 +134,37 @@ local function TakeOver(db)
     if Untouched(db.spfSkin, ns.DEFAULTS.spfSkin) then db.spfSkin = ns.DeepCopy(old.spfSkin) end
     if db.rxpArrowBackup == nil then db.rxpArrowBackup = ns.DeepCopy(old.rxpArrowBackup) end
     TakeNotes(db, old)
-    if not Untouched(db.nav, ns.DEFAULTS.nav) then return end
+    local on = type(db.nav) == "table" and db.nav.showArrow or nil
+    if on then db.nav.showArrow = nil end
+    if not Untouched(db.nav, ns.DEFAULTS.nav) then
+        db.nav.showArrow = on
+        return
+    end
     db.nav, db.navScaleMigrated = ns.DeepCopy(old.nav), old.navScaleMigrated
     db.nav.router = db.nav.source == "RXP" and "DIRECT" or "AUTO"
     db.nav.source, db.nav.nextMarker, db.nav.rememberJourney = nil, nil, nil -- options that are gone
+    db.nav.showArrow = on
 end
 
-host.PackCore(ns, { db = DB_NAME, setup = TakeOver })
+host.PackCore(ns, { db = DB_NAME, setup = function(db)
+    OptIn(db)
+    TakeOver(db)
+end })
+
+---------------------------------------------------------------------------
+-- Skins only, or the navigation too
+---------------------------------------------------------------------------
+
+function ns.NavigationOn()
+    return ns.db and ns.db.nav.showArrow == true or false
+end
+
+function ns.SetNavigation(on)
+    ns.db.nav.showArrow = on and true or false
+    ns.Nav.OnOptionChanged()
+    local pack = RestedXPPack()
+    if pack then pack.RefreshAll() end -- the target button of the guide window
+end
 
 ---------------------------------------------------------------------------
 -- Look: next to the guide window the arrow keeps its colours, font and "skinning off in EllesmereUI"
@@ -176,6 +216,8 @@ function ns.ResetToDefaults()
     ns.Held.ReleaseAll()
     ns.db.nav = ns.DeepCopy(ns.DEFAULTS.nav)
     ns.db.spfSkin = ns.DeepCopy(ns.DEFAULTS.spfSkin)
+    ns.db.guideArrow = ns.DeepCopy(ns.DEFAULTS.guideArrow)
+    ns.db.hiddenArrows = {}
     ns.Nav.Reset()
     ns.RefreshAll()
 end
@@ -187,6 +229,8 @@ SlashCmdList["BEAUTIFULNAVIGATION"] = function(msg)
         ns.OpenOptions()
     elseif cmd == "debug" then
         ns.NavDebug()
+    elseif cmd == "setup" then
+        ns.Setup.Open()
     elseif cmd == "lock" or cmd == "unlock" then
         ns.SetArrowLocked(cmd == "lock")
     elseif cmd == "target" then
@@ -198,13 +242,13 @@ SlashCmdList["BEAUTIFULNAVIGATION"] = function(msg)
     elseif cmd == "spf" then
         ns.SPFSkinDebug()
     else
-        ns.Say(L["Usage: /bnav [list|target|auto|lock|unlock|debug|spf]"])
+        ns.Say(L["Usage: /bnav [setup|list|target|auto|lock|unlock|debug|spf]"])
     end
 end
 
 -- What the other packs may use (guide window: header button, tooltip; /brxp keeps its old words).
 host.Nav = {
-    Active = function() return ns.db and ns.db.nav.showArrow ~= false or false end,
+    Active = ns.NavigationOn,
     Switch = function(guideOnly) ns.Nav.Switch(guideOnly) end,
     AddTooltip = function(tooltip) ns.Nav.AddTooltip(tooltip) end,
     OpenList = function(anchor) ns.TargetList.Open(anchor) end,
@@ -220,15 +264,18 @@ host.RegisterPack(ns, {
     modules = function() return ns.OptionModules() end,
     status = function()
         if not ns.db then return "" end
-        if ns.db.nav.showArrow == false then return L["arrow off"] end
-        return L["arrow on, routes: %s"]:format(ns.Engines.Current().title)
+        if not ns.NavigationOn() then return L["skins only"] end
+        return L["navigation on, routes: %s"]:format(ns.Engines.Current().title)
     end,
     commands = function()
-        return { L["/bnav list - open the target list"], L["/bnav lock | unlock - lock or unlock the arrow"], L["/bnav target | auto - switch the arrow target"] }
+        return { L["/bnav setup - skins only, or the navigation too"], L["/bnav list - open the target list"], L["/bnav lock | unlock - lock or unlock the arrow"], L["/bnav target | auto - switch the arrow target"] }
     end,
     actions = function()
-        local locked = ns.db and ns.db.nav.locked
+        local setup = { text = L["Set up navigation"], fn = function() ns.Setup.Open() end }
+        if not ns.NavigationOn() then return { setup } end
+        local locked = ns.db.nav.locked
         return {
+            setup,
             { text = L["Target list"], fn = function() ns.TargetList.Open() end },
             { text = locked and L["Unlock the arrow"] or L["Lock the arrow"], fn = function() ns.SetArrowLocked(not locked) end },
             { text = L["Reset arrow position"], fn = function() ns.ResetArrowPosition() end },

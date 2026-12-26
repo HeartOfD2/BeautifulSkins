@@ -53,7 +53,7 @@ ns.Held.Register("PATHLAB", {
 })
 
 function PathLab.Holds(on, leading)
-    if not on then return {} end
+    if not on then return ns.OtherArrows.Hidden("PATHLAB") and { arrowPlace = "off" } or {} end
     local holds = { guides = false, arrowPlace = "off" }
     if not leading then holds.corpse = false end
     return holds
@@ -86,12 +86,22 @@ local function Subscribe(api)
     subscribed = pcall(api.Subscribe, OnEvent)
 end
 
+-- The points that have a place: the same table when all of them do, nil when none does.
+local function Places(list)
+    local kept = {}
+    for _, p in ipairs(list) do
+        if type(p) == "table" and IsNum(p.x) and IsNum(p.y) then kept[#kept + 1] = p end
+    end
+    if #kept == #list then return list end
+    return kept[1] and kept or nil
+end
+
 local function ReadLine(api)
     points, map = nil, nil
     local legs = Try(api.GetRoute)
     local leg = type(legs) == "table" and legs[1]
     if type(leg) == "table" and leg.kind == "walk" and not leg.later and type(leg.points) == "table" and leg.points[1] then
-        points, map = leg.points, leg.map
+        points, map = Places(leg.points), leg.map
     end
 end
 
@@ -265,8 +275,18 @@ local function NextCorner(x, y, first)
     return #points
 end
 
--- The bend stays the same until it is reached or the way no longer leads over it; then it is the next corner, or the end
--- of the line (dock, portal, or the goal), marked as last.
+-- The first corner after (x, y) that is not reached yet.
+local function CornerAhead(x, y, first, at, along)
+    local i = NextCorner(x, y, first)
+    while i < #points and WayTo(i, at, along) <= REACHED do
+        i = NextCorner(points[i].x, points[i].y, i + 1)
+    end
+    return i
+end
+
+-- The bend stays the same until it is reached, the way no longer leads over it, or a new way has a corner well before it
+-- (the goal is on every way); then it is the next corner, or the end of the line (dock, portal, or the goal), marked as
+-- last.
 function PathLab.Bend()
     if not (Refresh() and points) then return end
     local count = #points
@@ -278,16 +298,17 @@ function PathLab.Bend()
     if bend and bend.cont == map then
         for i = first, count do
             if (points[i].x - bend.x) ^ 2 + (points[i].y - bend.y) ^ 2 <= ON_LINE ^ 2 then
-                if i == count or WayTo(i, at, along) > REACHED then return bend end
-                x, y, first = points[i].x, points[i].y, i + 1
+                local way = WayTo(i, at, along)
+                if i < count and way <= REACHED then
+                    x, y, first = points[i].x, points[i].y, i + 1
+                elseif way - WayTo(CornerAhead(x, y, first, at, along), at, along) <= REACHED then
+                    return bend
+                end
                 break
             end
         end
     end
-    local i = NextCorner(x, y, first)
-    while i < count and WayTo(i, at, along) <= REACHED do
-        i = NextCorner(points[i].x, points[i].y, i + 1)
-    end
+    local i = CornerAhead(x, y, first, at, along)
     bend = { cont = map, x = points[i].x, y = points[i].y, last = i == count }
     return bend
 end

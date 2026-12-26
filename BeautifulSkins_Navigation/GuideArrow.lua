@@ -5,19 +5,27 @@
 -- rxpArrowBackup[profileKey] holds, per RestedXP profile, true when the user had switched it on themselves; it goes back when
 -- our option is switched off or the settings are reset. false is what up to 0.2.1 stood for "we switched it on": such a
 -- profile gets it switched off again.
+-- It is invisible only while ours has a target (Cover): when RestedXP names a place we cannot follow, its arrow is better
+-- than none. One the player had switched off in RestedXP never comes up.
 local _, ns = ...
 
 local GuideArrow = {}
 ns.GuideArrow = GuideArrow
 
--- Without our arrow RestedXP's stays, or there would be none.
+local GIVE_BACK = 1 -- seconds without a target of ours until RestedXP's arrow comes back (steps change in two moves)
+local START = 3 -- the same after login, until the guide is there
+
+-- Without our arrow RestedXP's stays, or there would be none; unless the player does not want it (OtherArrows.lua).
 local function Hide()
-    return ns.db.nav.showArrow ~= false and ns.db.nav.hideRxpArrow ~= false
+    if ns.NavigationOn() then return ns.db.nav.hideRxpArrow ~= false end
+    return ns.OtherArrows.Hidden("RXP")
 end
 
 local synced = false
 local invisible = false
 local mouseHooked = false
+local bareSince -- since when our arrow has no target
+local covered = true -- ours has one, or had until a moment ago
 
 -- Hides or shows the arrow's drawing and takes or gives back its mouse, without touching the frame's own Show state.
 local function SetInvisible(rxp, on)
@@ -31,10 +39,19 @@ local function SetInvisible(rxp, on)
             if invisible and enable then self:EnableMouse(false) end
         end)
     end
-    local alpha = on and 0 or 1
+    GuideArrow.ApplyAlpha()
+    frame:EnableMouse(not on)
+end
+
+-- Also after a change of its colours: the client keeps a texture's alpha and that of its colour in one place.
+function GuideArrow.ApplyAlpha()
+    local rxp = ns.Rxp()
+    local frame = rxp and rxp.arrowFrame
+    if type(frame) ~= "table" then return end
+    local alpha = invisible and 0 or 1
     if type(frame.texture) == "table" then frame.texture:SetAlpha(alpha) end
     if type(frame.text) == "table" then frame.text:SetAlpha(alpha) end
-    frame:EnableMouse(not on)
+    ns.GuideArrowSkin.SetShown(not invisible)
 end
 
 -- RXP's stored settings profiles (AceDB "RXPSettings"), or nothing.
@@ -122,9 +139,31 @@ function GuideArrow.Sync()
     elseif next(backups) ~= nil then
         ReleaseAll(profile, rxp)
     end
-    SetInvisible(rxp, hide)
+    SetInvisible(rxp, hide and (covered or backups[key] == true or not ns.NavigationOn()))
     synced = true
     return true
+end
+
+function GuideArrow.Available()
+    local profile, rxp = ns.RxpProfile()
+    return profile ~= nil and type(rxp.arrowFrame) == "table"
+end
+
+-- Whether RestedXP would show its arrow, going by the user's own setting.
+function GuideArrow.OwnShown()
+    local profile, rxp = ns.RxpProfile()
+    if not profile then return false end
+    return profile.disableArrow ~= true and Backups(profile, ProfileKey(profile, rxp))[ProfileKey(profile, rxp)] ~= true
+end
+
+-- Five times a second (Nav.lua): whether our arrow has a target.
+function GuideArrow.Cover(shown)
+    local now = GetTime()
+    bareSince = not shown and (bareSince or now) or nil
+    local cover = shown or now - bareSince < GIVE_BACK or now - (ns.loginTime or now) < START
+    if cover == covered then return end
+    covered = cover
+    GuideArrow.Sync()
 end
 
 -- "Reset to defaults" (before our SavedVariables are wiped): RXP's values back; the next refresh syncs with the reset option.
