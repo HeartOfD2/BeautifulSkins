@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.2 (2026-12-28)
+
+- Fixed: with "Skins only", RestedXP's arrow could be missing altogether. That happened when "Hide waypoint arrow" had been
+  ticked in RestedXP before. If yours is missing, type `/bnav setup`, choose "Skins only" and switch RestedXP's arrow on.
+- RestedXP's arrow is now always in the list of arrows you can show or hide.
+- PathLab 3.4: the dotted line keeps up with the route again, with even spacing at gentle corners.
+
 ## 0.4.1 (2026-12-27)
 
 - Fixed: the "Continue" button of the new window (and other buttons) could show its text as a black smear. That happened with

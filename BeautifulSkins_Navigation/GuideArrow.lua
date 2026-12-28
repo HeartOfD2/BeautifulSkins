@@ -3,8 +3,9 @@
 -- reached waypoints back, so the target jumps between two of them. So disableArrow stays off while our option is on. Our
 -- option is account-wide, disableArrow lives in RestedXP's settings profile (usually one per character), so
 -- rxpArrowBackup[profileKey] holds, per RestedXP profile, true when the user had switched it on themselves; it goes back when
--- our option is switched off or the settings are reset. false is what up to 0.2.1 stood for "we switched it on": such a
--- profile gets it switched off again.
+-- our option is switched off. It does not when the whole navigation goes off (or is reset): then ours is gone too, and
+-- nobody would have an arrow; who wants none switches RestedXP's off in our list (OtherArrows.lua). false is what up to
+-- 0.2.1 stood for "we switched it on": such a profile gets it switched off again.
 -- It is invisible only while ours has a target (Cover): when RestedXP names a place we cannot follow, its arrow is better
 -- than none. One the player had switched off in RestedXP never comes up.
 local _, ns = ...
@@ -26,6 +27,8 @@ local invisible = false
 local mouseHooked = false
 local bareSince -- since when our arrow has no target
 local covered = true -- ours has one, or had until a moment ago
+local watched = false
+local ticked = false -- the player has just ticked RestedXP's option (Watch)
 
 -- Hides or shows the arrow's drawing and takes or gives back its mouse, without touching the frame's own Show state.
 local function SetInvisible(rxp, on)
@@ -91,14 +94,14 @@ local function RefreshRxp(rxp)
     if type(rxp.UpdateMap) == "function" then pcall(rxp.UpdateMap) end
 end
 
--- Puts every remembered value back into its RXP profile and forgets them.
-local function ReleaseAll(profile, rxp)
+-- Puts every remembered value back into its RXP profile and forgets them. show: RXP's arrow is to be seen instead.
+local function ReleaseAll(profile, rxp, show)
     local active = profile and ProfileKey(profile, rxp)
     local backups = Backups(profile, active)
     local stored = StoredProfiles()
     for key, value in pairs(backups) do
         local target = key == active and profile or stored and stored[key]
-        if type(target) == "table" then target.disableArrow = value end
+        if type(target) == "table" then target.disableArrow = value and not show end
         backups[key] = nil
     end
     if profile then RefreshRxp(rxp) end
@@ -119,12 +122,30 @@ local function FreeProfiles(profile, rxp, key, backups)
             backups[name] = nil
         end
     end
+    ticked = false
     if profile.disableArrow == true then
         backups[key] = true
         profile.disableArrow = false
         changed = true
     end
     if changed then RefreshRxp(rxp) end
+end
+
+-- RXP draws its arrow anew right after its option "Hide waypoint arrow" changed. While we hold that option off, its box is
+-- empty although a true is remembered: ticked and taken out again means that the player wants the arrow.
+local function Watch(rxp)
+    if watched or type(rxp.UpdateArrowData) ~= "function" then return end
+    watched = true
+    hooksecurefunc(rxp, "UpdateArrowData", function()
+        local profile = ns.RxpProfile()
+        if not (profile and ns.db and Hide()) then return end
+        if profile.disableArrow == true then
+            ticked = true
+        elseif ticked then
+            ticked = false
+            Backups(profile, ProfileKey(profile, rxp))[ProfileKey(profile, rxp)] = nil
+        end
+    end)
 end
 
 -- Brings RXP's arrow in line with our options. Returns false while RXP's profile is not ready yet.
@@ -134,10 +155,11 @@ function GuideArrow.Sync()
     local key = ProfileKey(profile, rxp)
     local backups = Backups(profile, key)
     local hide = Hide()
+    Watch(rxp)
     if hide then
         FreeProfiles(profile, rxp, key, backups)
     elseif next(backups) ~= nil then
-        ReleaseAll(profile, rxp)
+        ReleaseAll(profile, rxp, not ns.NavigationOn())
     end
     SetInvisible(rxp, hide and (covered or backups[key] == true or not ns.NavigationOn()))
     synced = true
@@ -149,11 +171,17 @@ function GuideArrow.Available()
     return profile ~= nil and type(rxp.arrowFrame) == "table"
 end
 
--- Whether RestedXP would show its arrow, going by the user's own setting.
-function GuideArrow.OwnShown()
+-- RestedXP itself does not show its arrow ("Hide waypoint arrow").
+function GuideArrow.SwitchedOff()
+    local profile = ns.RxpProfile()
+    return profile ~= nil and profile.disableArrow == true
+end
+
+function GuideArrow.SwitchOn()
+    if not GuideArrow.SwitchedOff() then return end
     local profile, rxp = ns.RxpProfile()
-    if not profile then return false end
-    return profile.disableArrow ~= true and Backups(profile, ProfileKey(profile, rxp))[ProfileKey(profile, rxp)] ~= true
+    profile.disableArrow = false
+    RefreshRxp(rxp)
 end
 
 -- Five times a second (Nav.lua): whether our arrow has a target.
@@ -166,10 +194,10 @@ function GuideArrow.Cover(shown)
     GuideArrow.Sync()
 end
 
--- "Reset to defaults" (before our SavedVariables are wiped): RXP's values back; the next refresh syncs with the reset option.
+-- "Reset to defaults" (before our SavedVariables are wiped), which also switches the navigation off; the next refresh syncs.
 function GuideArrow.Restore()
     local profile, rxp = ns.RxpProfile()
-    if ns.db then ReleaseAll(profile, rxp) end
+    if ns.db then ReleaseAll(profile, rxp, true) end
     synced = false
 end
 

@@ -4,7 +4,7 @@
 ## Notes: RestedXP Guides in a modern flat look. Loaded by its host addon.
 ## Notes-deDE: RestedXP Guides im modernen, flachen Look. Wird vom Haupt-Addon geladen.
 ## Author: HeartOfD2
-## Version: 0.4.1
+## Version: 0.4.2
 ## Category: Miscellaneous
 ## IconTexture: Interface\AddOns\BeautifulSkins\Media\Icon
 ## LoadOnDemand: 1

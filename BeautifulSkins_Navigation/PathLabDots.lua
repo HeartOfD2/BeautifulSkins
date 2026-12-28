@@ -3,12 +3,16 @@
 -- round ends, a dark one (level 0) under each coloured one (level 1), and its marks above. We let it draw, make its lines
 -- and round ends invisible and lay our dots along the coloured lines, in the same frame below its marks. Place, clipping,
 -- colours, width and the end of the way thus stay PathLab's. Nothing is saved in PathLab; off gives its line back.
+-- Since 3.4 the pen only sets again what changed since its last drawing, so any single change counts as a new drawing.
 local _, ns = ...
 
 local LINE_FILE, DOT_FILE = "Interface\\AddOns\\Pathlab\\Line", "Interface\\AddOns\\Pathlab\\Dot"
 local CORE, RIM, SPACING = 4 / 3, 2, 3 -- in widths of PathLab's line: dot, its dark rim, from dot to dot
 local RIM_COLOR = { 0.03, 0.03, 0.03, 0.8 } -- as PathLab's dark line
 local MAX_DOTS = 1500 -- per map
+-- in widths of the line: two pieces this close belong together. PathLab lets both reach past a gentle corner (up to 60
+-- degrees), which leaves their ends up to 0.27 apart.
+local JOINED = 0.3
 local FIND_EVERY, LOOK_EVERY = 1, 0.1 -- seconds
 local FIRST_REGIONS = 8 -- PathLab's frame has a Line among its first regions as soon as it has drawn
 
@@ -157,7 +161,9 @@ local function Adopt(view)
             view.known[region] = kind and region:GetAlpha() or false
             if kind then
                 hooksecurefunc(region, "SetVertexColor", function(self)
-                    if view.on then Veil(view, self) end
+                    if not view.on then return end
+                    Veil(view, self)
+                    if kind == "line" then Dirty(view) end
                 end)
                 Veil(view, region)
             end
@@ -166,8 +172,9 @@ local function Adopt(view)
                 local function Drawn()
                     if view.on then Dirty(view) end
                 end
-                hooksecurefunc(region, "SetStartPoint", Drawn)
-                hooksecurefunc(region, "Hide", Drawn)
+                for _, method in ipairs({ "SetStartPoint", "SetEndPoint", "SetThickness", "SetDrawLayer", "Show", "Hide" }) do
+                    hooksecurefunc(region, method, Drawn)
+                end
             end
         end
     end
@@ -348,7 +355,7 @@ local function Lay(view)
     local count, first, anchors = ReadPieces(view), 1, {}
     for i = 1, count do
         local p, after = pieces[i], i < count and pieces[i + 1] or nil
-        local gap = p.width / 10
+        local gap = p.width * JOINED
         if not after or abs(after.x1 - p.x2) > gap or abs(after.y1 - p.y2) > gap then
             anchors[#anchors + 1] = LayStretch(view, first, i)
             first = i + 1
@@ -390,7 +397,9 @@ local function Update(view, elapsed)
             Dirty(view)
         end
     end
-    if view.dirty and view.layer then Lay(view) end
+    if not view.layer then return end
+    if view.layer:GetNumRegions() ~= view.count then Dirty(view) end -- a longer way, the pieces before it as they were
+    if view.dirty then Lay(view) end
 end
 
 local driver = CreateFrame("Frame")
