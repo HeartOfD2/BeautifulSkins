@@ -269,6 +269,12 @@ function SPF.State()
     return state
 end
 
+-- The legs of the journey from the one under way on: a new table with each reading (SPFWalks.lua).
+function SPF.Legs()
+    Refresh()
+    return journey and type(journey.legs) == "table" and journey.legs or nil
+end
+
 function SPF.Submit(goal)
     local api = SPF.Api()
     if not api or not goal.mapID or InCombatLockdown() then return false end

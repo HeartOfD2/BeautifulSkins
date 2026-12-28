@@ -135,7 +135,7 @@ end
 local function GearQuestRows()
     local styleGet, styleSet = Field("arrow", "style")
     local colorModeGet, colorModeSet = Field("arrow", "color")
-    local unitGet, unitSet = Field("arrow", "unit")
+    local unitGet, unitSet = Field("arrow", "measure")
     local scaleGet, scaleSet = Field("arrow", "scale")
     local bgGet, bgSet = Field("gqTracker", "background")
     local customGet, customSet = ColorField("arrow", "customColor")
@@ -155,7 +155,7 @@ local function GearQuestRows()
             enabled = function() return ns.db.arrow.color == "CUSTOM" end },
         { type = "slider", text = L["Size"], min = 0.5, max = 1.5, step = 0.05, get = scaleGet, set = scaleSet },
         { type = "dropdown", text = L["Distance unit"], get = unitGet, set = unitSet,
-            values = Values({ { "yd", L["Yards"] }, { "m", L["Metres"] } }) },
+            values = Values({ { "AUTO", L["Like the language (yards)"] }, { "yd", L["Yards"] }, { "m", L["Metres (converted)"] } }) },
         Toggle(L["Show distance"], "arrow", "showDistance"),
         Toggle(L["Show the hunt's name"], "arrow", "showName"),
         Toggle(L["Free arrow"], "arrow", "detached",

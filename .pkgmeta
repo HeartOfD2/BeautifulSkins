@@ -5,6 +5,7 @@ move-folders:
   BeautifulSkins/BeautifulSkins_Attune: BeautifulSkins_Attune
   BeautifulSkins/BeautifulSkins_RestedXP: BeautifulSkins_RestedXP
   BeautifulSkins/BeautifulSkins_Navigation: BeautifulSkins_Navigation
+  BeautifulSkins/BeautifulSkins_OverlayMap: BeautifulSkins_OverlayMap
 
 ignore:
   - docs

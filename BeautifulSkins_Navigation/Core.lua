@@ -21,7 +21,8 @@ ns.DEFAULTS = {
         gameMarkerColor = "ACCENT", gameMarkerCustom = nil, gameMarkerScale = 1.0, -- ACCENT | GAME | CUSTOM
         transports = true, stepEndOnly = false, hideRxpArrow = true,
         style = "CHEVRON", scale = 0.70, color = "ACCENT", customColor = nil, alpha = 1.0,
-        showDistance = true, showETA = true, showName = true, unit = "m",
+        showDistance = true, showETA = true, showName = true,
+        measure = "AUTO", -- the word behind a distance: AUTO (by language: "m" in German, else "yd") | m | yd
         listButton = "HOVER", -- target list button at the arrow: ALWAYS | HOVER (invisible until the mouse is on it) | OFF
         listSide = "BOTTOM", -- BOTTOM | TOP: under or above the arrow
         pathlabDotsMap = false, pathlabDotsMinimap = false, -- PathLab's way as dots instead of its line (PathLabDots.lua)
@@ -146,9 +147,18 @@ local function TakeOver(db)
     db.nav.showArrow = on
 end
 
+-- Up to 0.3.x "metres" was the default in every language and saved as such: only "yards" was a choice.
+local function Measure(nav)
+    if type(nav) ~= "table" or nav.unit == nil then return end
+    if nav.unit == "yd" then nav.measure = "yd" end
+    nav.unit = nil
+end
+
 host.PackCore(ns, { db = DB_NAME, setup = function(db)
     OptIn(db)
+    Measure(db.nav)
     TakeOver(db)
+    Measure(db.nav)
 end })
 
 ---------------------------------------------------------------------------

@@ -252,7 +252,9 @@ ns.locales.deDE = {
     ["Who plans the way"] = "Wer plant den Weg",
     ["Without a running guide the arrow leads to the quest you track."] =
         "Ohne laufenden Guide führt der Pfeil zur Quest, die du verfolgst.",
-    ["Yards"] = "Yards",
+    ["Yards"] = "Yard",
+    ["yd"] = "m", -- the German client calls its yards metres
+    ["Like the language (yards)"] = "Wie die Sprache (Meter)",
     ["You can change this at any time: Navigation > Targets & route, or /bnav setup."] =
         "Jederzeit änderbar: Navigation > Ziele & Route oder /bnav setup.",
     ["Your addons, only prettier. Each one keeps its own arrow, and you choose which of them you see."] =

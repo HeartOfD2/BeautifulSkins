@@ -131,10 +131,16 @@ function ns.FormatTime(seconds)
     return ("%d:%02d"):format(m, s)
 end
 
--- Yards to the display unit (nav.unit "m" or "yd"): only the unit word changes, the number stays the game's yards, as
--- the game's own German and other metric clients show it and ShortestPathForever does (Core/Distance.lua).
-function ns.ToUnit(yards, unit)
-    return yards
+-- A distance in words: only the unit word changes, the number stays the game's yards, as the game's own German client shows
+-- it and ShortestPathForever does (Core/Distance.lua).
+function ns.UnitWord()
+    local measure = ns.db.nav.measure
+    if measure == "m" or measure == "yd" then return measure end
+    return L["yd"] -- the word of the language
+end
+
+function ns.DistanceText(yards)
+    return ("%d %s"):format(math.floor(yards), ns.UnitWord())
 end
 
 ---------------------------------------------------------------------------

@@ -65,6 +65,18 @@ do not want.
 - **In the world:** the next waypoint is marked by Waypoint UI, or by the game's own marker in your colour and size.
 - Four styles (Chevron, Ring, Pill, Classic), distance, arrival time, name, and boats, zeppelins and portals on the way.
 
+## Overlay map, if you like
+
+A second small map over the game, with you, the real ground around you and the way to your target on it. Your minimap stays as it
+is. It is off until you switch it on (options, `/boverlay on` or the last page of `/bnav setup`), and it needs **PathLab** or
+**ShortestPathForever**, whose way it shows.
+
+- **When:** while you hold a key, switched by a key, only while there is a route, or always. Another key shows the whole route.
+- **Zoom:** with the mouse wheel, much further in and out than the minimap. Shift and the mouse look around.
+- **Look:** round or square, any size and place, turning with you or north up, line, colours, brightness and opacity.
+- **Also on it:** the other targets of the list, your corpse, your group, flight masters, the trail you walked and, with
+  OpenMap, the inside of caves. It shows neither herbs nor ores, and nothing in dungeons.
+
 ## Skins
 
 - **Attune** – a flat window, tidy list and readable chain cards, plus a **search with filters** (attunements, quests,
@@ -104,7 +116,7 @@ Thirteen themes (Standard, Graphite, Midnight, Frost, Nord, Emerald, Ember, High
 Classic and, with EllesmereUI, EllesmereUI) with a gallery, a **theme editor** for your own themes (every colour free,
 live contrast check, export and import as a code), bundled fonts (Inter, Fira Sans, Barlow) or the game font, and an
 accent colour from the theme, your class or your own choice. All options live in one window: General (appearance,
-theme editor, skins, language), Navigation, Quests & tracker, Chat and OpenMap.
+theme editor, skins, language), Navigation, Overlay map, Quests & tracker, Chat and OpenMap.
 
 With **EllesmereUI** (optional) the skins follow its accent colour (live), font and language; the options stay in our own
 window. Settings of BeautifulAttune and EUI RestedXP Skin are taken over on the first start; switch those addons off
@@ -119,13 +131,14 @@ afterwards.
 - `/battune` – Attune skin (`/battune diag` for bug reports)
 - `/brxp` – RestedXP skin (`/brxp probe` for bug reports)
 - `/bnav` – navigation (`/bnav setup` switch it on or off, `/bnav list` target list, `/bnav target`, `/bnav lock`, `/bnav debug` for bug reports)
+- `/boverlay` – overlay map (`/boverlay on`, `off`, `toggle`, `lock`, `unlock`, `/boverlay info` for bug reports)
 
 Each skin can be switched off on its own (takes effect after `/reload`).
 
 ## Install
 
 Install it through CurseForge, or copy the folders `BeautifulSkins`, `BeautifulSkins_Extras`, `BeautifulSkins_Attune`,
-`BeautifulSkins_RestedXP` and `BeautifulSkins_Navigation` into `World of Warcraft\_forever_\Interface\AddOns` (WoW: Forever). Restart the game after
+`BeautifulSkins_RestedXP`, `BeautifulSkins_Navigation` and `BeautifulSkins_OverlayMap` into `World of Warcraft\_forever_\Interface\AddOns` (WoW: Forever). Restart the game after
 adding folders.
 
 ## Languages

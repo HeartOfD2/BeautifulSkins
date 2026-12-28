@@ -167,7 +167,7 @@ ns.Packs = Packs
 
 for _, p in ipairs(P.packs) do
     local entry = { key = p.key, addon = p.addon, title = p.title, requires = p.requires, requiresAny = p.requiresAny,
-        imports = p.imports, status = "waiting" }
+        needs = p.needs, imports = p.imports, status = "waiting" }
     Packs.byKey[p.key] = entry
     Packs.order[#Packs.order + 1] = entry
 end
@@ -264,6 +264,8 @@ local function LoadPack(entry)
         KeepImport(entry)
     elseif Yield(entry) then
         entry.status = "yielded"
+    elseif entry.needs and not (Packs.byKey[entry.needs] and Packs.byKey[entry.needs].status == "loaded") then
+        entry.status = "alone"
     elseif not HasTarget(entry) then
         entry.status = "missing"
     elseif not Installed(entry.addon) then
@@ -289,7 +291,7 @@ end
 local STATUS_TEXT = {
     loaded = { "3fbf5f", "active" }, off = { "999999", "off" }, missing = { "999999", "addon not installed" },
     absent = { "999999", "not part of this installation" }, yielded = { "999999", "runs in BeautifulSkins" },
-    failed = { "e5534b", "failed" }, waiting = { "999999", "waiting" },
+    alone = { "999999", "needs the Navigation pack, which needs PathLab, ShortestPathForever or RestedXP" }, failed = { "e5534b", "failed" }, waiting = { "999999", "waiting" },
     replaced = { "e5a24b", "the former addon is still active: switch it off and /reload" },
 }
 

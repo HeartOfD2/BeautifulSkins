@@ -12,6 +12,8 @@
 --   Ended() -> reason | nil            why our last goal is gone: "arrived" | "cleared" (by the player) | "replaced"
 --   Read() -> { cont, x, y, yards }    the next point of the way; yards = way left, when it counts that itself
 --   Route() -> seconds, vehicle        time left, and { mode, to, wait } at a boat, portal ...
+--   Walks() -> list | nil              route addons only, for the overlay map: the way as lines (EnginePathLab.lua)
+--   WayLeft() -> yards | nil           route addons only: how much of the walk under way is left
 --   Waiting() -> bool                  after login: it may still bring back a journey the player had
 -- The last engine is no addon: straight ahead. It also steps in whenever the leading one has no point to give.
 local _, ns = ...

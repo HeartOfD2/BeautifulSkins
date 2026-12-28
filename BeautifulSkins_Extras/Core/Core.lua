@@ -43,7 +43,7 @@ ns.DEFAULTS = {
         color = "ACCENT",       -- "ACCENT" | "DIRECTION" | "CUSTOM"
         customColor = { r = 1, g = 0.82, b = 0 },
         scale = 0.8,
-        unit = "yd",            -- "yd" | "m"
+        measure = "AUTO",       -- "AUTO" (by language: "m" in German, else "yd"; the game's number) | "yd" | "m" (converted)
         showDistance = true,
         showName = true,
         detached = false,       -- free arrow (own movable frame) instead of above GearQuest's tracker
@@ -253,6 +253,11 @@ local function Ready()
     local db = _G[DB_NAME]
     if type(db) ~= "table" then db = {} end
     TakeLegacy(db)
+    local old = type(db.arrow) == "table" and db.arrow
+    if old and old.unit then -- "yd" was the default in every language and saved as such: only "m" was a choice
+        if old.unit == "m" then old.measure = "m" end
+        old.unit = nil
+    end
     Fill(db, ns.DEFAULTS)
     _G[DB_NAME] = db
     ns.db = db

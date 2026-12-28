@@ -10,7 +10,8 @@ ns.PACKAGE = {
     color = "0cd29d",                 -- chat prefix
     defaultTheme = "midnight",
     -- Skin packs, each a LoadOnDemand addon next to the host. requires = the skinned addon, requiresAny = one
-    -- of these is enough (neither: the pack checks its targets itself).
+    -- of these is enough (neither: the pack checks its targets itself). needs = another pack, listed before it, that must
+    -- have loaded.
     packs = {
         { key = "Extras", addon = "BeautifulSkins_Extras", title = "GearQuest, SkillUp, Whisper, Waypoint" },
         { key = "Attune", addon = "BeautifulSkins_Attune", title = "Attune", requires = "Attune",
@@ -20,6 +21,7 @@ ns.PACKAGE = {
         { key = "Navigation", addon = "BeautifulSkins_Navigation", title = "Navigation",
           requiresAny = { "RXPGuides", "ShortestPathForever", "Pathlab" },
           imports = { addon = "EUI_RestedXP_Skin", db = "EUIRestedXPSkinDB" } },
+        { key = "OverlayMap", addon = "BeautifulSkins_OverlayMap", title = "Overlay map", needs = "Navigation" },
     },
     -- imports = the former single addon of a pack: while it still runs the pack stays off (no double skin), and a
     -- pack with empty SavedVariables takes over its settings (ns.ImportedSettings).

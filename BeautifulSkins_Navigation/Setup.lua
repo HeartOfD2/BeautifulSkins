@@ -4,6 +4,7 @@
 -- "Skins only" goes on to a list of the other addons' arrows, when there are any (OtherArrows.lua). That page works at once:
 -- "Continue" switches the navigation off, so the arrows are there to see, and each switch shows or hides its arrow.
 -- Everything else waits for the last button; closing the first page leaves everything as it is.
+-- Another pack may add one last page (Setup.AddLast; the overlay map does).
 local _, ns = ...
 local L = ns.L
 local host = ns.host
@@ -19,6 +20,7 @@ ns.Setup = Setup
 
 local win
 local draft = {} -- what the window shows, written at the end: on, router, listButton, worldMarker
+local last -- { available() -> bool, create(page), refresh(page) }: the page of another pack; it works at once
 local arrows = {} -- the arrows found when the window opened: [key] = true
 
 ---------------------------------------------------------------------------
@@ -164,6 +166,17 @@ local function SecondPage()
     return next(arrows) ~= nil and 3 or nil
 end
 
+-- The page after page n, or nil.
+local function PageAfter(n)
+    local after = n == 1 and SecondPage() or nil
+    if not after and n < 4 and last and last.available() then after = 4 end
+    return after
+end
+
+function Setup.AddLast(page)
+    last = page
+end
+
 local function Finish()
     if draft.on then
         local nav = ns.db.nav
@@ -175,9 +188,10 @@ local function Finish()
 end
 
 local function Next()
-    if win.page == 1 and SecondPage() then
-        win.page = SecondPage()
-        if not draft.on and ns.NavigationOn() then
+    local after = PageAfter(win.page)
+    if after then
+        win.page = after
+        if after == 3 and ns.NavigationOn() then
             ns.SetNavigation(false)
             RefreshOptions()
         end
@@ -198,10 +212,15 @@ local function Create()
     })
     win.draft = draft
     win.pages = { ChoicePage(win.content), NavigationPage(win.content), ArrowsPage(win.content) }
+    if last then
+        win.pages[4] = Page(win.content)
+        win.pages[4].rows = {}
+        last.create(win.pages[4])
+    end
     win.nextButton = Kit.Button(win.content, 120, "", Next, 26, "primary")
     win.nextButton:SetPoint("BOTTOMRIGHT")
     win.backButton = Kit.Button(win.content, 100, L["Back"], function()
-        win.page = 1
+        win.page = win.page == 4 and SecondPage() or 1
         Setup.Refresh()
     end, 26)
     win.backButton:SetPoint("RIGHT", win.nextButton, "LEFT", -8, 0)
@@ -214,8 +233,9 @@ function Setup.Refresh()
         for _, row in ipairs(win.pages[i].rows) do row:Update() end
     end
     LayoutArrows(win.pages[3])
+    if win.page == 4 then last.refresh(win.pages[4]) end
     win.backButton:SetShown(win.page > 1)
-    win.nextButton:SetLabel(win.page == 1 and SecondPage() and L["Continue"] or L["Done"])
+    win.nextButton:SetLabel(PageAfter(win.page) and L["Continue"] or L["Done"])
 end
 
 -- Opens with what is set now.

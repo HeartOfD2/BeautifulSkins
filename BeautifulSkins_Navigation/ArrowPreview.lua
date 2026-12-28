@@ -200,13 +200,12 @@ local function Layout(p)
         p.name:Hide()
     end
 
-    local unit = nav.unit == "yd" and "yd" or "m"
     if state == "ARRIVED" then
         p.dist:SetText(L["Arrived"]); p.eta:SetText(""); p.name:SetText(L["Sample target"])
     elseif state == "TRANSPORT" then
         p.dist:SetText(L["Boat"]); p.eta:SetText(L["Departure %s"]:format("0:45")); p.name:SetText(L["Sample harbour"])
     else
-        p.dist:SetText(("142 %s"):format(unit)); p.eta:SetText("1:05"); p.name:SetText(L["Sample target"])
+        p.dist:SetText(ns.DistanceText(142)); p.eta:SetText("1:05"); p.name:SetText(L["Sample target"])
     end
 end
 

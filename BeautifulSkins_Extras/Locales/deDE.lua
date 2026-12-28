@@ -44,7 +44,9 @@ ns.locales.deDE = {
     ["Hunts in the Forever tracker column"] = "Jagden in der Forever-Tracker-Spalte",
     ["Lock the free arrow"] = "Freien Pfeil sperren",
     ["Lock the GearQuest arrow"] = "GearQuest-Pfeil sperren",
-    ["Metres"] = "Meter",
+    ["Metres (converted)"] = "Meter (umgerechnet)",
+    ["Like the language (yards)"] = "Wie die Sprache (Meter)",
+    ["yd"] = "m", -- the German client calls its yards metres
     ["More skins"] = "Weitere Skins",
     ["No location"] = "Kein Ort",
     ["off"] = "aus",
@@ -130,7 +132,7 @@ ns.locales.deDE = {
         "Mit EllesmereUI Chat sitzt der Knopf in der Chat-Seitenleiste unter dem letzten Symbol. Ist in EllesmereUI \"Free Move Icons\" an, lässt er sich mit Umschalt-Ziehen verschieben.",
     ["Without EllesmereUI Chat: the button shows while the mouse is over the chat or a whisper is unread."] =
         "Ohne EllesmereUI Chat: Der Knopf erscheint, solange die Maus über dem Chat ist oder eine Flüsternachricht ungelesen ist.",
-    ["Yards"] = "Yards",
+    ["Yards"] = "Yard",
     -- OpenMap (Modules\OpenMapTools.lua, Modules\OpenMapMenu.lua, Settings\OpenMap.lua)
     ["0 = automatic: each kind from its own zoom."] = "0 = automatisch: jede Art ab ihrer eigenen Zoomstufe.",
     ["0 = no cap."] = "0 = keine Begrenzung.",

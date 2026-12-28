@@ -1,0 +1,30 @@
+## Interface: 16001
+## Title: BeautifulSkins: |cff0cd29dOverlay map|r
+## Title-deDE: BeautifulSkins: |cff0cd29dOverlay-Karte|r
+## Notes: A second small map over the game with the way of PathLab or ShortestPathForever on it. Off until you switch it on. Loaded by BeautifulSkins.
+## Notes-deDE: Eine zweite kleine Karte über dem Spiel mit dem Weg von PathLab oder ShortestPathForever. Aus, bis du sie einschaltest. Wird von BeautifulSkins geladen.
+## Author: HeartOfD2
+## Version: 0.5.0
+## Category: Miscellaneous
+## IconTexture: Interface\AddOns\BeautifulSkins\Media\Icon
+## LoadOnDemand: 1
+## Dependencies: BeautifulSkins
+## SavedVariables: BeautifulSkinsOverlayMapDB
+## X-Beautiful-Host: BeautifulSkins
+
+Pack.lua
+Locales\enUS.lua
+Locales\deDE.lua
+Core.lua
+Tiles.lua
+Geometry.lua
+Ground.lua
+Cave.lua
+Way.lua
+Trail.lua
+Marks.lua
+Window.lua
+Info.lua
+Keys.lua
+Settings.lua
+Setup.lua

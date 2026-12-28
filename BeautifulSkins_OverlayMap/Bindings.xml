@@ -1,0 +1,7 @@
+<Bindings>
+    <!-- Names and header live in the host (BeautifulSkins/Core/Bindings.lua): the game lists these keys even while the pack is not loaded -->
+    <!-- held: down shows the map, up hides it -->
+    <Binding name="BSKINS_OVERLAY_HOLD" runOnUp="true" category="ADDONS">if BeautifulSkins_OverlayKey then BeautifulSkins_OverlayKey("hold", keystate) end</Binding>
+    <Binding name="BSKINS_OVERLAY_TOGGLE" category="ADDONS">if BeautifulSkins_OverlayKey then BeautifulSkins_OverlayKey("toggle", keystate) end</Binding>
+    <Binding name="BSKINS_OVERLAY_WHOLE" runOnUp="true" category="ADDONS">if BeautifulSkins_OverlayKey then BeautifulSkins_OverlayKey("whole", keystate) end</Binding>
+</Bindings>

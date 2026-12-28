@@ -387,14 +387,6 @@ local function Draw(kind, angle)
     ApplyColor(kind == "ARROW" and angle or nil)
 end
 
-local function UnitLabel(nav)
-    return nav.unit == "yd" and "yd" or "m"
-end
-
-local function DistanceLabel(yards, nav)
-    return ("%d %s"):format(math.floor(ns.ToUnit(yards, nav.unit)), UnitLabel(nav))
-end
-
 -- Distances of a target in game yards: to the goal (nil, why when there is none), and the one the arrow shows: straight
 -- to the next bend. ShortestPathForever's is the point the arrow aims at, the number its own compass shows
 -- (UI/Compass.lua Render). PathLab counts the way that is left: shown on the last stretch, before that the fourth result,
@@ -436,14 +428,14 @@ local function Update()
     local radius = t.goal.radius
     if yards and radius and radius > 0 and yards <= radius then latch.arrived = true end
     if shown then
-        SetRow(distText, DistanceLabel(shown, nav))
+        SetRow(distText, ns.DistanceText(shown))
     else
         SetRow(distText, why == "continent" and "~" or "")
     end
     local eta = ns.ETA()
     local rest = eta.seconds and ns.FormatTime(eta.seconds) or ""
     if whole and nav.showDistance ~= false then
-        rest = DistanceLabel(whole, nav) .. (rest ~= "" and " · " .. rest or "")
+        rest = ns.DistanceText(whole) .. (rest ~= "" and " · " .. rest or "")
     end
     SetRow(etaText, rest)
     SetRow(nameText, t.goal.name)

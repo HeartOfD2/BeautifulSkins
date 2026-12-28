@@ -68,6 +68,9 @@ local lastRead = -REFRESH
 local told -- PathLab's answer (GetGoal)
 local state -- ours, made from it
 local points, map -- the line under way
+local legs -- PathLab's answer (GetRoute), as long as nobody asked for the walks
+local walks -- every walk of the way { map, points, now = the one under way } and every flight or other ride that stays on its
+-- continent { map, points, ride = true }: a new table with each reading (the overlay map)
 local bend -- the bend the marker in the world stands at { cont, x, y }
 local myId -- id of our last goal
 local ends = false -- our last goal is over once it is reached
@@ -97,12 +100,26 @@ local function Places(list)
 end
 
 local function ReadLine(api)
-    points, map = nil, nil
-    local legs = Try(api.GetRoute)
-    local leg = type(legs) == "table" and legs[1]
+    points, map, walks = nil, nil, nil
+    legs = Try(api.GetRoute)
+    if type(legs) ~= "table" then legs = nil end
+    local leg = legs and legs[1]
     if type(leg) == "table" and leg.kind == "walk" and not leg.later and type(leg.points) == "table" and leg.points[1] then
         points, map = Places(leg.points), leg.map
     end
+end
+
+-- Only the overlay map wants them, and only while it is there.
+local function MakeWalks()
+    for i, l in ipairs(legs) do
+        local ride = type(l) == "table" and l.kind == "ride" and (l.endMap == nil or l.endMap == l.map)
+        local places = type(l) == "table" and (l.kind == "walk" or ride) and type(l.points) == "table" and Places(l.points)
+        if places then
+            walks = walks or {}
+            walks[#walks + 1] = { map = l.map, points = places, now = not ride and i == 1 and not l.later, ride = ride or nil }
+        end
+    end
+    legs = nil
 end
 
 local function Refresh()
@@ -136,6 +153,20 @@ local function Refresh()
     state = { owner = owner, goal = goal, pending = told.state == "planning" }
     ReadLine(api)
     return api
+end
+
+-- The walks and rides of the way, or nothing without a goal or a way.
+function PathLab.Walks()
+    Refresh()
+    if not told then return end
+    if legs then MakeWalks() end
+    return walks
+end
+
+-- Yards of the walk under way.
+function PathLab.WayLeft()
+    local read = PathLab.Read()
+    return read and read.yards
 end
 
 function PathLab.State()

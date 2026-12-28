@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.5.0 (2026-12-28)
+
+- **New: the overlay map.** A second small map over the game: you on it, the real ground around you and the way to your target.
+  Your minimap stays as it is. It is off until you switch it on, and it needs **PathLab** or **ShortestPathForever**.
+- Switch it on in the options under "Overlay map", with `/boverlay on`, or on its new page at the end of `/bnav setup`.
+- Show it with a key (hold or toggle), only while there is a route, or always. Another key shows the whole route.
+- Zoom with the mouse wheel, much further in and out than the minimap. Shift and the left mouse button look around, Shift
+  and a right-click bring your default zoom back.
+- Round or square, any size and place; line, colours, brightness, opacity, north up or turning with you, and what happens in
+  combat are up to you.
+- Also on it, if you like: the other targets of the list, your corpse, your group, flight masters, the trail you walked and,
+  with OpenMap, the inside of caves.
+- It shows neither herbs nor ores, and nothing in dungeons.
+- New folder `BeautifulSkins_OverlayMap`: restart the game after the update.
+
 ## 0.4.2 (2026-12-28)
 
 - Fixed: with "Skins only", RestedXP's arrow could be missing altogether. That happened when "Hide waypoint arrow" had been

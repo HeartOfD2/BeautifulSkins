@@ -32,8 +32,7 @@ end
 local function Distance(goal)
     local yards = ns.DistanceTo(goal.cont, goal.x, goal.y)
     if not yards then return "" end -- another continent
-    local unit = ns.db.nav.unit
-    return (" · %d %s"):format(math.floor(ns.ToUnit(yards, unit)), unit == "yd" and "yd" or "m")
+    return " · " .. ns.DistanceText(yards)
 end
 
 local function Row(goal, checked)

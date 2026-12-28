@@ -209,9 +209,9 @@ local function ArrowRows()
             values = { BOTTOM = L["Below the arrow"], TOP = L["Above the arrow"] }, order = { "BOTTOM", "TOP" },
             enabled = function() return ArrowOn() and Nav().listButton ~= "OFF" end,
         }),
-        Row("nav", "unit", "dropdown", "Unit", {
-            values = { m = L["Metres"], yd = L["Yards"] }, order = { "m", "yd" },
-            spf = function() return "metres", Nav().unit == "m" end,
+        Row("nav", "measure", "dropdown", "Unit", {
+            values = { AUTO = L["Like the language (yards)"], m = L["Metres"], yd = L["Yards"] }, order = { "AUTO", "m", "yd" },
+            spf = function() return "metres", ns.UnitWord() == "m" end,
         }),
 
         Header("POSITION"),

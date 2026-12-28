@@ -80,10 +80,11 @@ local function DistanceRow(text)
     if text == "No pin" then return L["No location"] end
     local yards = Yards(text)
     if yards then
-        if ns.db.arrow.unit == "m" then
+        local measure = ns.db.arrow.measure
+        if measure == "m" then
             return ("%d m"):format(math.floor(yards / YARDS_PER_METER + 0.5))
         end
-        return ("%d yd"):format(yards)
+        return ("%d %s"):format(yards, measure == "yd" and "yd" or L["yd"]) -- the game's German calls its yards metres
     end
     -- a zone or a crossing: the words GearQuest shows
     local label = guide and T(guide.distance)
