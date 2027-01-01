@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.1 (2027-01-01)
+
+- Fixed: with ShortestPathForever 1.62.8 the route and the markers on the minimap and the world map lost the accent colour.
+- Fixed: without ShortestPathForever the waypoint marks on the minimap and on OpenMap's map were not in the accent colour.
+  The option for it is now always there, on the page "Way on the map".
+
 ## 0.5.0 (2026-12-28)
 
 - **New: the overlay map.** A second small map over the game: you on it, the real ground around you and the way to your target.

@@ -4,7 +4,7 @@
 ## Notes: A second small map over the game with the way of PathLab or ShortestPathForever on it. Off until you switch it on. Loaded by BeautifulSkins.
 ## Notes-deDE: Eine zweite kleine Karte über dem Spiel mit dem Weg von PathLab oder ShortestPathForever. Aus, bis du sie einschaltest. Wird von BeautifulSkins geladen.
 ## Author: HeartOfD2
-## Version: 0.5.0
+## Version: 0.5.1
 ## Category: Miscellaneous
 ## IconTexture: Interface\AddOns\BeautifulSkins\Media\Icon
 ## LoadOnDemand: 1

@@ -1,6 +1,7 @@
 -- ShortestPathForever skin: the Journey section of SPF's tracker column and SPF's compass in the EllesmereUI look, the
 -- routes and their markers on the minimap, the world map and the screen in the accent colour.
--- Only SPF's own frames are touched, through post-hooks and restyling; no SPF function is replaced and no key is
+-- The waypoint marks on the minimap and on OpenMap's map take the accent without SPF too (ApplyMarks).
+-- Of SPF only its own frames are touched, through post-hooks and restyling; no SPF function is replaced and no key is
 -- written onto SPF's frames (all state lives in weak tables here). Switching a part off gives SPF its own look back.
 local _, ns = ...
 local L = ns.L
@@ -40,6 +41,7 @@ local hookedBlock = Weak()
 local own = Weak()        -- SPF frame -> our textures on it { bg, divider } / { top, bottom }
 local spfLine = Weak()    -- SPF's route line -> { r, g, b, a } SPF last gave it
 local lineOwners = Weak() -- frame that holds route lines -> how many of them are hooked
+local watched = Weak()    -- SPF's list of route lines -> how many of them are hooked
 local marks = Weak()      -- SPF's marker texture -> { r, g, b, desaturated, atlas, forced }
 local seenPin = Weak()    -- SPF's world map pin -> true once hooked
 local stopNumber = Weak() -- SPF's numbered stop pin -> { r, g, b } SPF gave its number
@@ -630,7 +632,7 @@ end
 -- same call, so no redraw shows SPF's colour, and keeps that colour for switching off. The dark outlines stay.
 -- The pool grows during a redraw. On the minimap each redraw ends in SPF's Pulse on the stroke layer's animation (Stop,
 -- or IsPlaying while a route is planning), on the world map in the pin's Draw: new lines are picked up there, before the
--- frame is rendered.
+-- frame is rendered. Since SPF 1.62.8 (UI/RoutePaint.lua) the map's route is painted over several frames (PaintNext).
 --
 -- Markers are textures: the goal pin, ring and arrow marks, the lit stop button, their glows. A texture is tinted by
 -- the atlas or file it shows, so a marker that turns into a transport or flight master icon gets its own look back.
@@ -681,7 +683,19 @@ local SCAN_EVERY = 0.25 -- seconds between looks for the pin layer and for SPF's
 
 local function MinimapRoute()
     local f = _G[MINIMAP_NAME]
-    if type(f) == "table" and type(f.lines) == "table" then return f end
+    if type(f) == "table" then return f end
+end
+
+-- Where an SPF frame keeps what it paints its route with: owner.paint.line.core (lines) and owner.paint.sprite.core (dots
+-- and jump marks, textures) since SPF 1.62.8, before that owner.lines. Nothing for a frame that paints no route.
+local function PaintLists(owner)
+    local paint = owner.paint
+    if type(paint) == "table" then
+        local line, sprite = paint.line, paint.sprite
+        line, sprite = type(line) == "table" and line.core, type(sprite) == "table" and sprite.core
+        return type(line) == "table" and line or nil, type(sprite) == "table" and sprite or nil
+    end
+    return type(owner.lines) == "table" and owner.lines or nil
 end
 
 -- The colour SPF gives a line under cover and the marks where it goes under or comes out: Shade in UI/Strokes.lua, a blue
@@ -716,16 +730,22 @@ local function Recolour(line, r, g, b, a)
 end
 
 -- A line seen for the first time still wears SPF's colour; setting it again runs it through the hook.
-local function WatchLines(owner)
-    local lines = owner.lines
-    for index = (lineOwners[owner] or 0) + 1, #lines do
-        local line = lines[index]
+local function WatchList(list)
+    if not list then return 0 end
+    for index = (watched[list] or 0) + 1, #list do
+        local line = list[index]
         spfLine[line] = {}
         hooksecurefunc(line, "SetVertexColor", OnLineColor)
         local r, g, b = line:GetVertexColor()
         Recolour(line, r, g, b)
-        lineOwners[owner] = index
+        watched[list] = index
     end
+    return watched[list] or 0
+end
+
+local function WatchLines(owner)
+    local lines, sprites = PaintLists(owner)
+    lineOwners[owner] = WatchList(lines) + WatchList(sprites)
 end
 
 -- The pin with the boat and zeppelin routes hides them by alpha until their dock is hovered. SPF's own UpdateAlpha works
@@ -740,13 +760,19 @@ local function OnPinDrawn(pin)
 end
 
 -- The route on screen may not redraw for a while: SPF's own colour again, which the hook turns into the tint.
-local function RepaintLines(owner)
-    WatchLines(owner)
-    for index = 1, lineOwners[owner] or 0 do
-        local line = owner.lines[index]
+local function RepaintList(list)
+    for index = 1, list and watched[list] or 0 do
+        local line = list[index]
         local c = spfLine[line]
         Recolour(line, c[1], c[2], c[3], c[4])
     end
+end
+
+local function RepaintLines(owner)
+    WatchLines(owner)
+    local lines, sprites = PaintLists(owner)
+    RepaintList(lines)
+    RepaintList(sprites)
     SettleAlpha(owner)
 end
 
@@ -836,8 +862,10 @@ end
 local function WatchPin(pin)
     if seenPin[pin] then return end
     seenPin[pin] = true
-    if type(pin.lines) == "table" and type(pin.underlines) == "table" and type(pin.Draw) == "function" then
+    if PaintLists(pin) and type(pin.Draw) == "function" then
         hooksecurefunc(pin, "Draw", OnPinDrawn)
+        -- a long route goes on in the next frames without another Draw
+        if type(pin.PaintNext) == "function" then hooksecurefunc(pin, "PaintNext", OnPinDrawn) end
         OnPinDrawn(pin)
         return
     end
@@ -1108,24 +1136,9 @@ local function HookMinimap(f)
     hooksecurefunc(animation, "IsPlaying", Redrawn)
 end
 
-local function ApplyMarks()
-    local f = MinimapRoute()
-    if not f then return false end
-    local tint = MinimapRouteOn() and { ns.Accent() } or nil
-    S.tint = tint
+-- SPF's own marks and lines: the goal and route on its minimap frame, its pins on the world map, screen and compass.
+local function ApplySpfMarks(f, tint)
     HookMinimap(f)
-    HookOpenMap()
-    -- the minimap mark only with the tint: a hidden frame runs no OnUpdate
-    local wp = MinimapWaypointFrame()
-    if wp and tint then
-        if not wp:IsShown() then
-            wp.wait = 0
-            wp:Show()
-        end
-    elseif wp then
-        wp.mark:Hide()
-        wp:Hide()
-    end
     Mark(f.Goal)
     WatchLines(f)
     ScanMap()
@@ -1144,6 +1157,27 @@ local function ApplyMarks()
             end
         end
     end
+end
+
+-- The waypoint marks (our minimap mark, OpenMap's marker) are there with or without SPF, whoever plans the way.
+-- True once SPF's minimap route is found too.
+local function ApplyMarks()
+    local tint = MinimapRouteOn() and { ns.Accent() } or nil
+    S.tint = tint
+    HookOpenMap()
+    -- the minimap mark only with the tint: a hidden frame runs no OnUpdate
+    local wp = MinimapWaypointFrame()
+    if wp and tint then
+        if not wp:IsShown() then
+            wp.wait = 0
+            wp:Show()
+        end
+    elseif wp then
+        wp.mark:Hide()
+        wp:Hide()
+    end
+    local f = MinimapRoute()
+    if f then ApplySpfMarks(f, tint) end
     -- Apply also runs when the compass or the screen pin turns up: only a new tint needs a repaint.
     local look = tint and ("%.3f %.3f %.3f"):format(tint[1], tint[2], tint[3]) or "off"
     if look ~= S.look then
@@ -1152,13 +1186,15 @@ local function ApplyMarks()
         for tex in pairs(marks) do PaintMark(tex) end
         for pin in pairs(stopNumber) do PaintStop(pin) end
     end
+    if not f then return false end
     WatchMap()
     return true
 end
 
 -- ---------------------------------------------------------------------------------------------------------------
--- Wiring: SPF builds the module and the minimap route at its init, so look once a second until both exist (and only
--- while SPF is loaded); the compass and the screen pin come only with a journey (see the looker below).
+-- Wiring: the waypoint marks need no waiting (the refresh at login finds OpenMap). SPF builds the module and the minimap
+-- route at its init, so look once a second until both exist (and only while SPF is loaded);
+-- the compass and the screen pin come only with a journey (see the looker below).
 
 local ticker
 local wired = false -- module and minimap route found: the ticker is not needed again
@@ -1205,8 +1241,14 @@ ns.SPF.LookWhileGuiding(JOURNEY_LOOK, function()
     return compass and screenPin
 end)
 
+-- For /bnav debug: the tint is on, the minimap mark shows, OpenMap's map is hooked.
+local function MarkState()
+    local wp = S.minimapWp
+    return S.tint ~= nil, wp ~= nil and wp:IsShown() and wp.mark:IsShown(), S.openMapHooked == true
+end
+
 ns.SPFSkin = { Apply = Apply, ScanMap = ScanMap, MinimapWaypoint = MinimapWaypointFrame, Watcher = function() return S.watcher end,
-    state = S }
+    state = S, MarkState = MarkState }
 
 ns.OnLoaded(function()
     Apply()

@@ -161,6 +161,9 @@ ns.locales.deDE = {
     ["Ring"] = "Ring",
     ["ROUTE"] = "ROUTE",
     ["Route and markers in the accent colour"] = "Route und Marken in der Akzentfarbe",
+    ["Waypoint marks in the accent colour"] = "Wegpunkt-Marken in der Akzentfarbe",
+    ["The mark of the game's waypoint takes the accent colour on the minimap and on OpenMap's map. A route addon's line keeps its own colours."] =
+        "Die Marke des Spiel-Wegpunkts bekommt auf der Minimap und auf der OpenMap-Karte die Akzentfarbe. Die Linie eines Routen-Addons behält ihre eigenen Farben.",
     ["ROUTE SOURCE"] = "ROUTENQUELLE",
     ["Sample harbour"] = "Beispielhafen",
     ["Sample target"] = "Beispielziel",

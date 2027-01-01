@@ -56,6 +56,9 @@ function ns.NavDebug()
     local own, now = ns.Marker.State()
     local tracked = C_SuperTrack and C_SuperTrack.IsSuperTrackingUserWaypoint and Try(C_SuperTrack.IsSuperTrackingUserWaypoint)
     say(("game's waypoint: %s  ours %s  SPF's bend %s  tracked %s"):format(Place(now), Place(own), S(ns.SPF.Bend() ~= nil), S(tracked)))
+    local tinted, minimapMark, openMap = ns.SPFSkin.MarkState()
+    say(("marks in the accent: %s  minimap mark %s  OpenMap hooked %s"):format(tinted and "on" or "off",
+        minimapMark and "shown" or "hidden", S(openMap)))
     for addon, notes in pairs(ns.db.held) do say(HeldLine(addon, notes)) end
 
     local px, py, inst = ns.PlayerPos()

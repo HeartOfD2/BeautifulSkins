@@ -229,7 +229,7 @@ local function ArrowRows()
 end
 
 ---------------------------------------------------------------------------
--- ShortestPathForever: what it draws on the maps, its compass and its journey section
+-- The maps (waypoint marks, and what ShortestPathForever and PathLab draw there), SPF's compass and journey section
 ---------------------------------------------------------------------------
 
 local function PathLabRows()
@@ -241,12 +241,22 @@ local function PathLabRows()
     }
 end
 
+-- The accent colour of the marks: with ShortestPathForever its routes too, without it the waypoint marks alone.
+local function AccentRow()
+    if HasSPF() then
+        return Row("spfSkin", "minimapRoute", "toggle", "Route and markers in the accent colour", {
+            tip = "The route, its stops and its waypoint marks take the accent colour on the minimap, the world map, the compass and the screen, instead of one colour per way of travel, and so do the boat and zeppelin lines of a hovered dock. Transport and flight master icons keep their look. Every waypoint takes it too, on OpenMap's map and on the minimap. Off gives the addons' own colours back.",
+        })
+    end
+    return Row("spfSkin", "minimapRoute", "toggle", "Waypoint marks in the accent colour", {
+        tip = "The mark of the game's waypoint takes the accent colour on the minimap and on OpenMap's map. A route addon's line keeps its own colours.",
+    })
+end
+
 local function SpfMapRows()
     return {
         Header("MAP"),
-        Row("spfSkin", "minimapRoute", "toggle", "Route and markers in the accent colour", {
-            tip = "The route, its stops and its waypoint marks take the accent colour on the minimap, the world map, the compass and the screen, instead of one colour per way of travel, and so do the boat and zeppelin lines of a hovered dock. Transport and flight master icons keep their look. Every waypoint takes it too, on OpenMap's map and on the minimap. Off gives the addons' own colours back.",
-        }),
+        AccentRow(),
         SpfRow("mapRoutes", "toggle", "Show routes on the world map", {
             tip = "Boat and zeppelin routes, drawn while you point at a dock.",
         }),
@@ -283,7 +293,7 @@ local function SpfMapRows()
 end
 
 local function MapRows()
-    local rows = HasSPF() and SpfMapRows() or {}
+    local rows = HasSPF() and SpfMapRows() or { Header("MAP"), AccentRow() }
     if HasPathLab() then
         for _, row in ipairs(PathLabRows()) do rows[#rows + 1] = row end
     end
@@ -335,9 +345,7 @@ function ns.OptionModules()
         { key = "nav.targets", label = L["Targets & route"], rows = TargetRows },
         { key = "nav.arrow", label = L["Arrow"], rows = ArrowRows },
     }
-    if HasSPF() or HasPathLab() then
-        pages[#pages + 1] = { key = "nav.map", label = L["Way on the map"], rows = MapRows }
-    end
+    pages[#pages + 1] = { key = "nav.map", label = L["Way on the map"], rows = MapRows }
     if HasSPF() then
         pages[#pages + 1] = { key = "nav.compass", label = L["Compass & journey"], rows = CompassRows }
     end

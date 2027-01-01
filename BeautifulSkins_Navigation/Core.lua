@@ -33,7 +33,7 @@ ns.DEFAULTS = {
         journeyBackground = 75, -- opacity (%) of the panel behind the Journey; 0 = none
         currentAccent = true, -- the current journey step in the accent colour (off: white)
         compass = true, -- ShortestPathForever's compass in our look
-        minimapRoute = true, -- ShortestPathForever's routes and markers everywhere in the accent colour
+        minimapRoute = true, -- waypoint marks, and ShortestPathForever's routes and markers, in the accent colour
     },
     -- the arrows of RestedXP and PathLab in our look (GuideArrowSkin.lua, PathLabArrow.lua)
     guideArrow = { skin = true, pathlab = true },
