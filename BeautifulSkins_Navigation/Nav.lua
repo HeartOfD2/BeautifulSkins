@@ -1,5 +1,6 @@
 -- Which target leads, who plans the way there, and where the arrow aims. Five times a second:
---   1. target: the way back to the body > the player's choice > RestedXP's step > the tracked quest
+--   1. target: the way back to the body > the player's choice > the route of the Dungeon Journal (Journal.lua) >
+--      RestedXP's step > the tracked quest
 --   2. it is handed to the leading route addon (Engines.lua) once, and again when it moves
 --   3. the arrow aims at that addon's next point, but only while the addon really goes to our target; otherwise (it still
 --      plans, found no way, may not plan in combat) straight at the target. So the arrow never shows a foreign way.
@@ -24,6 +25,7 @@ ns.Nav = Nav
 
 local choice -- the player's target
 local other -- the choice the last switch left, to switch back to
+local leftRoute -- the last switch left the journal's route, not a target of the player's
 local dismissed -- the foreign journey the player switched away from: not a choice again while it still runs
 local cleared -- a guide or quest target whose journey the player ended in the route addon
 local handed -- { engine, goal, transports } what the leading engine got from us
@@ -170,6 +172,8 @@ local function Decide()
         if goal then return goal, kind end
     end
     if choice then return choice, "choice" end
+    local step = ns.Journal.Leads()
+    if step then return step, "journal" end
     local guide = ns.Sources.Guide()
     if guide then return guide, "guide" end
     local quest = ns.Sources.Quest()
@@ -279,7 +283,7 @@ end
 local reported = false
 local function SafeTick()
     local ok, err = pcall(Tick)
-    ns.GuideArrow.Cover(ok and aim ~= nil and ns.Arrow.State().kind ~= "ERROR")
+    ns.JournalArrow.Sync(ns.GuideArrow.Cover(ok and aim ~= nil and ns.Arrow.State().kind ~= "ERROR"))
     if ok or reported then return end
     reported = true -- one report, not five a second
     geterrorhandler()(err)
@@ -321,12 +325,44 @@ local function EndChoice()
     Changed()
 end
 
--- The player gives the lead back to guide and quest; the target stays at hand (Nav.Last), or the one to keep.
+-- The journal's route, while it is not given away: it leads when there is no choice.
+local function RouteRuns()
+    local step = ns.Journal.Step()
+    return step ~= nil and not ns.Journal.Released(), step
+end
+
+-- The player gives the lead back to guide and quest: their target and the journal's route both step back. The target
+-- stays at hand (Nav.Last), or the one to keep.
 function Nav.Release(keep)
     local left = choice
-    if not left then return end
-    EndChoice()
-    other = Kept(keep or left)
+    local route = RouteRuns()
+    if route then ns.Journal.SetReleased(true) end
+    if left then
+        leftRoute = false
+        EndChoice()
+        other = Kept(keep or left)
+    elseif route then
+        leftRoute = true
+        if keep then other = Kept(keep) end
+        Changed()
+    end
+end
+
+-- The journal's route leads again: asked for in the list or with the switch, or newly started. A choice steps back and
+-- stays at hand, as in Nav.Release.
+function Nav.FollowJournal(keep)
+    if not ArrowOn() then return end
+    ns.Journal.SetReleased(false)
+    local left = choice
+    cleared, handed = nil, nil
+    if left then
+        leftRoute = false
+        EndChoice()
+        other = Kept(keep or left)
+    else
+        if keep then other = Kept(keep) end
+        Changed()
+    end
 end
 
 -- A source takes its own target back; any other stays.
@@ -339,15 +375,29 @@ function Nav.PinRemoved()
     if choice and choice.kind == "pin" then EndChoice() end
 end
 
--- Guide's (or quest's) target <-> the player's own one. guideOnly always goes to the guide's, and plans the way there
--- again: the way out when the player ended that journey in the route addon.
+-- Whether the switch goes back to a given away route rather than to a target left.
+local function BackToRoute(step)
+    return step ~= nil and ns.Journal.Released() and currentKind ~= "journal" and (leftRoute or not other)
+end
+
+-- Guide's (or quest's) target <-> the player's own one: a target of theirs, or the journal's route (which runs below
+-- such a target). guideOnly always goes to the guide's, and plans the way there again: the way out when the player ended
+-- that journey in the route addon.
 function Nav.Switch(guideOnly)
     if not ArrowOn() then
         ns.Say(L["The navigation is off. Switch it on under Navigation > Targets & route or with /bnav setup."])
         return
     end
-    if choice then
+    local route, step = RouteRuns()
+    if choice and route and not guideOnly then -- back to the route underneath
+        local left = choice
+        leftRoute = false
+        EndChoice()
+        other = Kept(left)
+    elseif choice or route then
         Nav.Release()
+    elseif not guideOnly and BackToRoute(step) then
+        Nav.FollowJournal()
     elseif other and not guideOnly then
         local back = other
         Nav.Choose(back)
@@ -362,11 +412,19 @@ end
 function Nav.AddTooltip(tooltip)
     tooltip:AddLine(L["Switch target"], 1, 0.82, 0.45)
     local function Named(text, goal) return text .. (goal and goal.name and ": " .. goal.name or "") end
-    if choice then
+    local function ShiftLine() tooltip:AddLine(L["Shift-click: the guide's target"], 0.7, 0.7, 0.7, true) end
+    local route, step = RouteRuns()
+    if choice and route then
+        tooltip:AddLine(Named(L["Click: the Dungeon Journal route"], step), 1, 1, 1, true)
+        ShiftLine()
+    elseif choice or route then
         tooltip:AddLine(Named(L["Click: the guide's target"], ns.Sources.Guide() or ns.Sources.Quest()), 1, 1, 1, true)
+    elseif BackToRoute(step) then
+        tooltip:AddLine(Named(L["Click: back to the Dungeon Journal route"], step), 1, 1, 1, true)
+        ShiftLine()
     elseif other then
         tooltip:AddLine(Named(L["Click: back to your target"], other), 1, 1, 1, true)
-        tooltip:AddLine(L["Shift-click: the guide's target"], 0.7, 0.7, 0.7, true)
+        ShiftLine()
     else
         tooltip:AddLine(Named(L["Click: plan the way again"], current), 1, 1, 1, true)
     end
@@ -393,6 +451,7 @@ function Nav.OnOptionChanged()
     if not ns.db then return end
     ApplyHolds()
     ns.GuideArrow.OnOptionChanged()
+    ns.JournalArrow.Sync() -- given back at once
     if ArrowOn() then
         Changed()
     else
@@ -409,7 +468,8 @@ end
 
 -- "Reset to defaults"
 function Nav.Reset()
-    other, dismissed, cleared = nil, nil, nil
+    other, dismissed, cleared, leftRoute = nil, nil, nil, nil
+    ns.Journal.SetReleased(false)
     SetChoice(nil)
     Nav.OnOptionChanged()
 end

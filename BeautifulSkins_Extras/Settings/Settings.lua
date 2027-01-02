@@ -236,7 +236,8 @@ local function DungeonJournalRows()
     local bgGet, bgSet = Field("dungeonJournal", "background")
     return {
         { type = "header", text = L["TRACKER"] },
-        { type = "slider", text = L["Background opacity"], min = 0, max = 100, step = 5, get = bgGet, set = bgSet },
+        { type = "slider", text = L["Background opacity"], min = 0, max = 100, step = 5, get = bgGet, set = bgSet,
+            tip = L["Of the dungeon tracker and of the quest tracker with the route's steps."] },
         { type = "header", text = L["RAID SYMBOLS"] },
         Toggle(L["Shift-left-click marks the boss"], "dungeonJournal", "mark",
             L["Shift-left-click on a living boss's portrait in the tracker targets the boss and puts its raid symbol on it, when it is in range. In a raid group you need lead or assist."]),

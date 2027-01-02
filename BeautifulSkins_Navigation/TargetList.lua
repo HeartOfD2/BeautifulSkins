@@ -1,5 +1,6 @@
 -- The target list at the arrow: every target the installed addons know right now (Sources.lua, SourcesAddons.lua),
--- with its distance. A click makes one the player's choice; "Automatic" gives the lead back to guide and quest. With more
+-- with its distance. A click makes one the player's choice (the Dungeon Journal's entry follows its route instead);
+-- "Automatic" gives the lead back to guide and quest. With more
 -- than one way to plan, the list also switches who does it. The button under or above the arrow names what leads.
 -- Shift-click on the arrow goes round the same targets one by one; a tooltip on the arrow tells which one is next.
 local _, ns = ...
@@ -38,7 +39,9 @@ end
 local function Row(goal, checked)
     return {
         text = Short(goal.name or ns.MapName(goal.mapID) or "?") .. Distance(goal), checked = checked,
-        func = function() ns.Nav.Choose(goal) end,
+        func = function() -- the journal's entry follows its route, it keeps no place
+            if goal.kind == "journal" then ns.Nav.FollowJournal() else ns.Nav.Choose(goal) end
+        end,
     }
 end
 
@@ -65,9 +68,10 @@ end
 function TargetList.Items()
     local choice, last = ns.Nav.Choice(), ns.Nav.Last()
     local automatic = ns.Sources.Guide() or ns.Sources.Quest()
+    local route = choice == nil and ns.Journal.Leads() ~= nil
     local items = { {
         text = L["Automatic"] .. (automatic and automatic.name and ": " .. Short(automatic.name) or ""),
-        checked = choice == nil, func = function() ns.Nav.Release() end,
+        checked = choice == nil and not route, func = function() ns.Nav.Release() end,
     } }
     local listed, any = false, false
     local groups = {}
@@ -75,6 +79,7 @@ function TargetList.Items()
         groups[#groups + 1] = { text = group.title, title = true }
         for _, goal in ipairs(group.goals) do
             local checked = not listed and Same(choice, goal) or false
+            if goal.kind == "journal" then checked = route end
             listed, any = listed or checked, true
             groups[#groups + 1] = Row(goal, checked)
         end
@@ -107,8 +112,10 @@ local round -- the target the last Shift-click chose
 local function Stops()
     local stops = {}
     local function Add(goal, title, more)
-        for _, stop in ipairs(stops) do
-            if Same(stop.goal, goal) then return end
+        if not (more and more.journal) then -- the route is a stop of its own, also at the guide's place
+            for _, stop in ipairs(stops) do
+                if Same(stop.goal, goal) then return end
+            end
         end
         more = more or {}
         more.goal, more.title = goal, title
@@ -118,7 +125,7 @@ local function Stops()
     local automatic = guide or ns.Sources.Quest()
     if automatic then Add(automatic, guide and "RestedXP" or L["Tracked quest"], { automatic = true }) end
     for _, group in ipairs(ns.Sources.Collect()) do
-        for _, goal in ipairs(group.goals) do Add(goal, group.title) end
+        for _, goal in ipairs(group.goals) do Add(goal, group.title, goal.kind == "journal" and { journal = true } or nil) end
     end
     local choice, last = ns.Nav.Choice(), ns.Nav.Last()
     if choice then Add(choice, L["Your target"], { own = true }) end
@@ -126,23 +133,26 @@ local function Stops()
     return stops
 end
 
--- The target the next Shift-click leads to { goal, title, automatic, own }, its place in the round, how many there are,
--- and the player's own one that must not get lost on the way. No target when there is no other.
+-- The target the next Shift-click leads to { goal, title, automatic, journal, own }, its place in the round, how many
+-- there are, and the player's own one that must not get lost on the way. No target when there is no other.
 function TargetList.Next()
     local stops, choice = Stops(), ns.Nav.Choice()
-    local at = not choice and stops[1] and stops[1].automatic and 1 or 0
+    local route = choice == nil and ns.Journal.Leads() ~= nil
+    local automatic = choice == nil and not route -- guide or quest lead
+    local at = automatic and stops[1] and stops[1].automatic and 1 or 0
     -- a target one stands at is over as soon as it is chosen: the round goes on behind it
     local from = choice
-    if not from and round and (ns.DistanceTo(round.cont, round.x, round.y) or STANDING + 1) <= STANDING then from = round end
+    if not from and not route and round and (ns.DistanceTo(round.cont, round.x, round.y) or STANDING + 1) <= STANDING then from = round end
     local own
     for i, stop in ipairs(stops) do
         if stop.own and not own then own = stop.goal end
+        if route and stop.journal then at = i end
         if from and Same(stop.goal, from) then at, from = i, nil end
     end
     if #stops == 0 then return end
     local n = at % #stops + 1
-    if not choice and stops[n].automatic then n = n % #stops + 1 end -- it leads already
-    if n == at and choice or not choice and stops[n].automatic then return end
+    if automatic and stops[n].automatic then n = n % #stops + 1 end -- it leads already
+    if n == at and not automatic or automatic and stops[n].automatic then return end
     return stops[n], n, #stops, own
 end
 
@@ -152,8 +162,14 @@ function TargetList.Cycle()
         if ns.Nav.Choice() then ns.Say(L["There is no other target right now."]) else ns.Nav.Switch(true) end
         return
     end
-    round = not stop.automatic and stop.goal or nil
-    if stop.automatic then ns.Nav.Release(own) else ns.Nav.Choose(stop.goal, own ~= stop.goal and own or nil) end
+    round = not (stop.automatic or stop.journal) and stop.goal or nil
+    if stop.automatic then
+        ns.Nav.Release(own)
+    elseif stop.journal then
+        ns.Nav.FollowJournal(own)
+    else
+        ns.Nav.Choose(stop.goal, own ~= stop.goal and own or nil)
+    end
     TargetList.HintAnew()
 end
 
@@ -162,6 +178,7 @@ end
 ---------------------------------------------------------------------------
 
 local LABELS = {
+    journal = function() return "Forever Dungeon Journal" end,
     guide = function() return "RestedXP" end,
     quest = function() return L["Tracked quest"] end,
     corpse = function() return L["Your corpse"] end,

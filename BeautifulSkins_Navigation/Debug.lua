@@ -72,4 +72,11 @@ function ns.NavDebug()
     local invisible, rxpFrame, profile, disabled, kept = ns.GuideArrow.State()
     say(("RestedXP's arrow: hide wanted %s  invisible %s  frame shown %s  profile '%s'  disableArrow %s  kept {%s}"):format(
         S(ns.db.nav.hideRxpArrow), S(invisible), S(rxpFrame and rxpFrame:IsShown()), S(profile), S(disabled), kept))
+    if ns.Journal.Installed() then
+        local spot, source = ns.Journal.Read()
+        local frame = ns.Journal.Arrow()
+        say(("Dungeon Journal: we follow %s  source %s  spot %s '%s'  given away %s  its arrow: shown %s  invisible %s  fdjHidden %s"):format(
+            S(ns.db.nav.journal ~= false), S(source), Place(spot), S(spot and spot.name), S(ns.Journal.Released()),
+            S(frame and frame:IsShown()), S(ns.JournalArrow.State()), S(frame and frame.fdjHidden)))
+    end
 end

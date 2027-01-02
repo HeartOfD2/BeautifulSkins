@@ -83,19 +83,11 @@ end })
 ---------------------------------------------------------------------------
 
 -- Forever Dungeon Journal: the spot its arrow shows. Its label may go on after a dash, which its arrow leaves out too.
-local function SpotName(spot)
-    local label = Text(spot.label)
-    return label and (Text(label:match("^(.-)%s+\226\128\148")) or label)
-end
-
+-- The spot of its arrow (Journal.lua). While we follow its route the entry is the route itself (kind "journal"): a click
+-- follows it step by step.
 Sources.Register({ key = "FDJ", title = "Forever Dungeon Journal", list = function()
-    local fdj = rawget(_G, "ForeverDungeonJournal_NS")
-    local spot = type(fdj) == "table" and type(fdj.WaypointArrowTarget) == "function" and Try(fdj.WaypointArrowTarget)
-    if type(spot) ~= "table" then return {} end
-    local mapID, x, y = spot.map or spot.mapID or spot.uiMapID, spot.x, spot.y
-    if not (IsNum(x) and IsNum(y)) then return {} end
-    if x > 1 or y > 1 then x, y = x / 100, y / 100 end
-    return { ns.MakeGoal(mapID, x, y, SpotName(spot) or ns.MapName(mapID)) }
+    local goal = ns.Journal.Step() or ns.Journal.Read()
+    return { goal }
 end })
 
 -- Blackthornes Tradeskills: where "Show the way" points.

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.0 (2027-01-02)
+
+- **New: the navigation arrow follows Forever Dungeon Journal.** A route you start there leads our arrow, and the journal's
+  golden arrow is hidden. "Switch target" goes back to the guide or quest. Its extra target lines, portraits and click are
+  gone with the golden arrow; switch the option off on "Targets & route" to get it back.
+- **New skin: Forever Dungeon Journal's step list** and its quest tracker, in the same flat look as the dungeon tracker.
+
 ## 0.5.1 (2027-01-01)
 
 - Fixed: with ShortestPathForever 1.62.8 the route and the markers on the minimap and the world map lost the accent colour.

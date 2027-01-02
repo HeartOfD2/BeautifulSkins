@@ -20,6 +20,7 @@ local function Nav() return ns.db.nav end
 local ArrowOn = ns.NavigationOn
 local function HasSPF() return ns.SPF.Loaded() end
 local function HasPathLab() return ns.Engines.PATHLAB.Available() end
+local function HasJournal() return ns.Journal.Installed() end
 local function HasRXP() return ns.Rxp() ~= nil end
 local function GameMarkerOn() return ArrowOn() and Nav().gameMarker == true and ns.GameMarker.Available() end
 local function Leads(key) return ns.Engines.Current().key == key end
@@ -129,7 +130,11 @@ local function TargetRows()
         }),
 
         Header("TARGETS"),
-        Note(L["Your own choice leads first: a target from the list, a pin on the map or a journey started in the route addon. Then the step of the guide, then the quest you track."]),
+        Note(L["Your own choice leads first: a target from the list, a pin on the map or a journey started in the route addon. Then a running route of the Dungeon Journal, the step of the guide and the quest you track."]),
+        Row("nav", "journal", "toggle", "Lead the Dungeon Journal route with our arrow", {
+            cond = HasJournal, route = true, enabled = ArrowOn,
+            tip = "A route of Forever Dungeon Journal leads our arrow, step by step, and its golden arrow turns invisible. Its step list and its buttons stay. Off: the journal shows its own arrow again.",
+        }),
         Row("nav", "followQuest", "toggle", "Follow the tracked quest", {
             route = true, enabled = ArrowOn,
             tip = "Without a running guide the arrow leads to the quest you track.",

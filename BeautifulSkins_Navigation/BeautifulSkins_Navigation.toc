@@ -4,7 +4,7 @@
 ## Notes: One arrow to the next waypoint, with a target list. Routes from ShortestPathForever or PathLab, or straight ahead. Loaded by its host addon.
 ## Notes-deDE: Ein Pfeil zum nächsten Wegpunkt, mit Zielliste. Wege von ShortestPathForever oder PathLab, sonst Luftlinie. Wird vom Haupt-Addon geladen.
 ## Author: HeartOfD2
-## Version: 0.5.1
+## Version: 0.6.0
 ## Category: Miscellaneous
 ## IconTexture: Interface\AddOns\BeautifulSkins\Media\Icon
 ## LoadOnDemand: 1
@@ -26,12 +26,14 @@ EnginePathLab.lua
 WaypointUI.lua
 Sources.lua
 SourcesAddons.lua
+Journal.lua
 Marker.lua
 Nav.lua
 Arrow.lua
 ArrowDress.lua
 GuideArrowSkin.lua
 GuideArrow.lua
+JournalArrow.lua
 PathLabArrow.lua
 OtherArrows.lua
 TargetList.lua

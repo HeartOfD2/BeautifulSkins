@@ -1,7 +1,12 @@
--- ForeverDungeonJournal: its dungeon tracker in the flat EllesmereUI look, and raid symbols for the bosses.
--- Look: flat panel with an accent edge, header with flat icon buttons (reset, our gear, close), the stats (time, mob XP,
--- gold) on a band with separators, round portraits with a ring (accent once killed, a check badge instead of the red X),
--- and the divider under the stats as a progress bar of the bosses killed.
+-- ForeverDungeonJournal: its dungeon tracker and its quest tracker (the route's step list) in the flat EllesmereUI look,
+-- and raid symbols for the bosses.
+-- Quest tracker: its own window per tracked dungeon, docked under FDJ's waypoint arrow while it shows the route (steps)
+-- or free on screen (quest rows). Same panel and accent edge as the dungeon tracker; FDJ's window art faded; the
+-- current step, numbers, scroll arrows and row glow in the accent; plus/minus, close and check boxes flat; our font at
+-- FDJ's sizes; quest names the accent instead of gold. Quest icons, the item button and tooltips stay FDJ's.
+-- Look of the dungeon tracker: flat panel with an accent edge, header with flat icon buttons (reset, our gear, close),
+-- the stats (time, mob XP, gold) on a band with separators, round portraits with a ring (accent once killed, a check
+-- badge instead of the red X), and the divider under the stats as a progress bar of the bosses killed.
 -- Marks: Shift-left-click on a living boss's portrait targets it and puts its raid symbol on it. Every boss of a dungeon
 -- has its own symbol (star, circle, diamond, ... in tracker order; the skull stays the rares', ForeverDungeonJournal
 -- marks those itself); the gear in the header opens a small panel to pick one per boss. The symbol shows as a badge on
@@ -16,6 +21,16 @@
 --   ForeverDungeonJournalBossTarget<n>: secure buttons over the living bosses' portraits (type "macro", macrotext
 --   "/cleartarget\n/targetexact <name>", .portrait); ForeverDungeonJournal lays them out only out of combat. We add the
 --   attribute "shift-macrotext1" (out of combat only) and never touch its own attributes.
+--
+-- Hook points of the quest tracker (ForeverDungeonJournal 4.0.3, Systems\QuestText.lua):
+--   post-hooks on FDJ.TrackerSteps(f, name, collapsed) (draws the step list; FDJ sets the height afterwards) and
+--   FDJ.TrackerStack(f) (end of the quest-row layout; f.fdjShut = folded). FDJ.RefreshQuestTracker() is called once
+--   after we changed a font (FDJ measured its lines with the old one) or the accent. FDJ.TrackerInWindow,
+--   TrackerUntrackedOpen, RouteStepsOpen and L are read.
+--   ForeverDungeonJournalQuestTracker, ...2, ...3: artClip (the game's window art) or linedArt, wingBar, header
+--   (count, title), fold, close, grip, stepNow, stepNowEdge, stepNums, stepPool (text, btn, box), stepSkipPool (text,
+--   box), stepToggle (icon, text), untrackedBar and completedBar (sign, text, fdjDone), dockUp, dockDown, doneFill,
+--   rows[] (info, title, sub, step, chainLines, chainMore, routeBox, hideBtn, fdjNowGlow).
 local _, ns = ...
 local L = ns.L
 local C, Skin, Kit = ns.Colors, ns.Skin, ns.Kit
@@ -367,6 +382,306 @@ local function Style(t, symbols)
 end
 
 ---------------------------------------------------------------------------
+-- Quest tracker: the route's step list (docked under the arrow) and the quest rows (free on screen)
+---------------------------------------------------------------------------
+
+local QUEST_TRACKER = "ForeverDungeonJournalQuestTracker"
+local GOLD_CODE = "|cffffd100" -- FDJ's colour code around quest and place names
+local SIGN = 12
+local LABEL = { C.dim[1] + 0.12, C.dim[2] + 0.12, C.dim[3] + 0.12 }
+
+local questDeco = Weak() -- quest tracker -> { edge, rule }
+local signs = Weak()     -- FDJ's plus/minus art (or its button) -> our flat sign
+local keptSig = Weak()   -- FontString -> face we gave it at its own size
+local currentNum = Weak() -- step number -> FDJ painted it as the current step
+local fontsChanged       -- set during a pass: FDJ measured those lines with its own font
+local relayoutQueued = false
+
+-- One more layout by FDJ itself, on the next frame (new fonts change line heights; a new accent needs FDJ's colours
+-- back before we map them again).
+local function RequestRelayout()
+    if relayoutQueued then return end
+    local fdj = FDJ()
+    if not (fdj and type(fdj.RefreshQuestTracker) == "function" and ns.T(rawget(_G, QUEST_TRACKER))) then return end
+    relayoutQueued = true
+    C_Timer.After(0, function()
+        relayoutQueued = false
+        local ok, err = pcall(fdj.RefreshQuestTracker)
+        if not ok then geterrorhandler()(err) end
+    end)
+end
+
+-- FDJ's gold code around names -> the accent. Only that exact code; anything else stays as FDJ wrote it.
+local function AccentNames(fs)
+    local text = fs:GetText()
+    if not ns.CanAccess(text) or type(text) ~= "string" or not text:find(GOLD_CODE, 1, true) then return end
+    local r, g, b = ns.Accent()
+    local function Byte(v) return math.floor(ns.Mix(v, 1, 0.15) * 255 + 0.5) end
+    fs:SetText((text:gsub(GOLD_CODE, ("|cff%02x%02x%02x"):format(Byte(r), Byte(g), Byte(b)))))
+end
+
+-- Our face at the size FDJ chose (its layout stays), colour when given, gold names in the accent.
+local function QuestText(fs, color)
+    if not (fs and fs.SetFont and fs.GetFont) then return end
+    local path, flags = ns.Font()
+    local sig = path .. "|" .. flags
+    if keptSig[fs] ~= sig then
+        keptSig[fs] = sig
+        fontsChanged = true
+        ns.KeepSizeFont(fs)
+        if fs.SetShadowOffset then
+            fs:SetShadowOffset(1, -1)
+            fs:SetShadowColor(0, 0, 0, flags == "" and 0.8 or 0)
+        end
+    end
+    if color then fs:SetTextColor(color[1], color[2], color[3]) end
+    AccentNames(fs)
+end
+
+-- A text whose colour FDJ picks by state: gold becomes the accent, its beige our text colour; green and grey stay.
+local function Remap(fs)
+    if not (fs and fs.GetTextColor) then return end
+    local r, g, b = fs:GetTextColor()
+    local nr, ng, nb = Skin.MapTextColor(r, g, b)
+    if not nr and type(r) == "number" and ns.CanAccess(r)
+        and math.abs(r - 0.86) < 0.01 and math.abs(g - 0.82) < 0.01 and math.abs(b - 0.72) < 0.01 then
+        nr, ng, nb = C.text[1], C.text[2], C.text[3]
+    end
+    if nr then fs:SetTextColor(nr, ng, nb) end
+end
+
+-- The plain colour highlights of a clickable line: the accent instead of gold.
+local function Highlights(button, alpha)
+    if not (button and button.GetRegions) then return end
+    local r, g, b = ns.Accent()
+    for _, region in ipairs({ button:GetRegions() }) do
+        if region:GetObjectType() == "Texture" and region:GetDrawLayer() == "HIGHLIGHT" then
+            region:SetColorTexture(r, g, b, alpha)
+        end
+    end
+end
+
+-- A flat box with our glyph ("plus", "minus", "close") over art of FDJ's that we fade.
+local function Sign(button, art, kind)
+    local s = signs[art]
+    if not s then
+        s = CreateFrame("Frame", nil, button)
+        s:SetSize(SIGN, SIGN)
+        s:SetPoint("CENTER", art, "CENTER", 0, 0)
+        Skin.Flat(s, C.control, 1, C.border)
+        s.glyph = Kit.Glyph(s, kind, SIGN - 2, "textDim")
+        s.glyph:SetPoint("CENTER")
+        signs[art] = s
+        button:HookScript("OnEnter", function() s.glyph:SetColorKey("accent") end)
+        button:HookScript("OnLeave", function() s.glyph:SetColorKey("textDim") end)
+    end
+    if s.glyph.kind ~= kind then s.glyph:SetKind(kind) end
+end
+
+local function FadeTexture(button, getter)
+    local tex = button[getter] and button[getter](button)
+    if tex then tex:SetAlpha(0) end
+end
+
+local function FlatCheck(box)
+    if not ns.T(box) then return end
+    Skin.Check(box)
+    local tex = box.GetCheckedTexture and box:GetCheckedTexture()
+    if tex then
+        local r, g, b = ns.Accent()
+        tex:SetVertexColor(r, g, b, 1)
+    end
+end
+
+-- Panel and header: as the dungeon tracker. A wing inside another tracker's window gets no panel of its own.
+local function StyleQuestWindow(fdj, f, collapsed)
+    local d = questDeco[f]
+    if not d then
+        d = { edge = f:CreateTexture(nil, "BORDER", nil, 6), rule = f:CreateTexture(nil, "BORDER") }
+        questDeco[f] = d
+        d.edge:SetPoint("TOPLEFT", 1, -1)
+        d.edge:SetPoint("TOPRIGHT", -1, -1)
+        d.edge:SetHeight(2)
+        d.rule:SetPoint("TOPLEFT", f, "TOPLEFT", 6, -24)
+        d.rule:SetPoint("TOPRIGHT", f, "TOPRIGHT", -6, -24)
+        d.rule:SetHeight(1)
+    end
+    local r, g, b = ns.Accent()
+    local wing = type(fdj.TrackerInWindow) == "function" and fdj.TrackerInWindow(f) and true or false
+    if f.SetBackdropColor then
+        f:SetBackdropColor(0, 0, 0, 0)
+        f:SetBackdropBorderColor(0, 0, 0, 0)
+    end
+    -- FDJ's window: a copy of the game's frame art, or lines of its own when that is not to be had
+    if ns.T(f.artClip) then f.artClip:SetAlpha(0) end
+    for _, region in ipairs(ns.T(f.linedArt) or {}) do region:SetAlpha(0) end
+    if wing then
+        Skin.HideFlat(f)
+    else
+        local pr, pg, pb = ns.PanelColor()
+        Skin.Flat(f, { pr, pg, pb }, ns.Clamp(ns.db.dungeonJournal.background, 0, 100, 90) / 100, C.border)
+    end
+    d.edge:SetColorTexture(r, g, b, 0.9)
+    d.edge:SetShown(not wing)
+    d.rule:SetColorTexture(1, 1, 1, 0.07)
+    d.rule:SetShown(not wing and not collapsed)
+    -- a wing's brown title strip: a dark band with a hair line
+    for i, tex in ipairs(ns.T(f.wingBar) or {}) do
+        if i == 1 then
+            tex:SetVertexColor(C.inset[1], C.inset[2], C.inset[3], 1)
+        else
+            tex:SetVertexColor(1, 1, 1, i == 2 and 0.08 or 0)
+        end
+    end
+
+    local header = ns.T(f.header)
+    if header then
+        QuestText(header.count, LABEL)
+        QuestText(header.title, C.text)
+    end
+    if ns.T(f.close) then Skin.Close(f.close) end
+    local fold = ns.T(f.fold)
+    if fold then
+        FadeTexture(fold, "GetNormalTexture")
+        FadeTexture(fold, "GetPushedTexture")
+        FadeTexture(fold, "GetHighlightTexture")
+        Sign(fold, fold, collapsed and "plus" or "minus")
+    end
+    local grip = ns.T(f.grip)
+    if grip then
+        for _, getter in ipairs({ "GetNormalTexture", "GetPushedTexture", "GetHighlightTexture" }) do
+            local tex = grip[getter] and grip[getter](grip)
+            if tex then
+                tex:SetDesaturated(true)
+                tex:SetVertexColor(C.soft[1], C.soft[2], C.soft[3])
+            end
+        end
+    end
+end
+
+-- FDJ paints the current step's number gold and the others grey; which one it is moves with the route.
+local function StepNumber(num)
+    local r, g, b = num:GetTextColor()
+    if ns.CanAccess(r) and type(r) == "number" then
+        if r > 0.9 and g > 0.7 and b < 0.3 then
+            currentNum[num] = true
+        elseif math.abs(r - 0.55) < 0.005 and math.abs(b - 0.55) < 0.005 then
+            currentNum[num] = false
+        end -- else: our own colour from an earlier pass
+    end
+    QuestText(num, currentNum[num] and { ns.Accent() } or LABEL)
+end
+
+local function StyleSteps(fdj, f)
+    local r, g, b = ns.Accent()
+    if ns.T(f.stepNow) then f.stepNow:SetVertexColor(r, g, b, 0.13) end
+    if ns.T(f.stepNowEdge) then f.stepNowEdge:SetVertexColor(r, g, b, 0.85) end
+    for _, num in ipairs(ns.T(f.stepNums) or {}) do StepNumber(num) end
+    for _, line in ipairs(ns.T(f.stepPool) or {}) do
+        QuestText(line.text, C.text)
+        Highlights(line.btn, 0.10)
+        FlatCheck(line.box)
+    end
+    for _, line in ipairs(ns.T(f.stepSkipPool) or {}) do
+        QuestText(line.text, C.text)
+        FlatCheck(line.box)
+    end
+    local more = ns.T(f.stepToggle)
+    if more then
+        more.icon:SetAlpha(0)
+        Sign(more, more.icon, type(fdj.RouteStepsOpen) == "function" and fdj.RouteStepsOpen() and "minus" or "plus")
+        QuestText(more.text, C.soft)
+    end
+    for _, key in ipairs({ "dockUp", "dockDown" }) do
+        local arrow = ns.T(f[key])
+        if arrow then
+            arrow:SetDesaturated(true)
+            arrow:SetVertexColor(r, g, b)
+        end
+    end
+end
+
+local function StyleRow(fdj, row, info)
+    local r, g, b = ns.Accent()
+    QuestText(row.title)
+    Remap(row.title)
+    QuestText(row.sub)
+    Highlights(row, 0.10)
+    FlatCheck(row.routeBox)
+    local hide = ns.T(row.hideBtn)
+    if hide then
+        hide.tex:SetAlpha(0)
+        hide.lit:SetAlpha(0)
+        Sign(hide, hide.tex, info.untracked and "plus" or "close")
+    end
+    local step = ns.T(row.step)
+    if step then
+        QuestText(step.text)
+        Remap(step.text)
+        Highlights(step, 0.14)
+    end
+    for _, line in ipairs(ns.T(row.chainLines) or {}) do
+        QuestText(line.text)
+        Remap(line.text)
+        Highlights(line, 0.14)
+    end
+    local more = ns.T(row.chainMore)
+    if more then
+        more.icon:SetAlpha(0)
+        local open = type(fdj.L) == "function" and more.text:GetText() == fdj.L("TRACK_STEPS_HIDE")
+        Sign(more, more.icon, open and "minus" or "plus")
+        QuestText(more.text, C.soft)
+    end
+    if ns.T(row.fdjNowGlow) then row.fdjNowGlow:SetVertexColor(r, g, b, 0.14) end
+end
+
+local function StyleList(fdj, f)
+    for _, row in ipairs(ns.T(f.rows) or {}) do
+        local info = ns.T(row.info)
+        if info then StyleRow(fdj, row, info) end
+    end
+    -- the "Untracked" and "Completed" bars
+    for _, key in ipairs({ "untrackedBar", "completedBar" }) do
+        local bar = ns.T(f[key])
+        if bar then
+            bar.sign:SetAlpha(0)
+            for _, region in ipairs({ bar:GetRegions() }) do
+                if region:GetObjectType() == "Texture" and region:GetDrawLayer() == "HIGHLIGHT" then region:SetAlpha(0) end
+            end
+            local list = type(fdj.TrackerUntrackedOpen) == "function" and fdj.TrackerUntrackedOpen()
+            local open = list and f.dungeon and list[bar.fdjDone and (f.dungeon .. "|done") or f.dungeon]
+            Sign(bar, bar.sign, open and "minus" or "plus")
+            QuestText(bar.text, LABEL)
+        end
+    end
+    if ns.T(f.doneFill) then QuestText(f.doneFill.text) end -- "Quests complete" stays green
+end
+
+local function StyleQuestTracker(f, collapsed)
+    local fdj = FDJ()
+    if not (fdj and ns.T(f)) then return end
+    fontsChanged = false
+    StyleQuestWindow(fdj, f, collapsed and true or false)
+    StyleSteps(fdj, f)
+    StyleList(fdj, f)
+    if fontsChanged then RequestRelayout() end
+end
+
+local function HookQuestTracker(fdj)
+    if type(fdj.TrackerSteps) == "function" then
+        hooksecurefunc(fdj, "TrackerSteps", ns.Guard("dungeonJournal", function(f, _, collapsed)
+            StyleQuestTracker(f, collapsed)
+        end))
+    end
+    if type(fdj.TrackerStack) == "function" then
+        hooksecurefunc(fdj, "TrackerStack", ns.Guard("dungeonJournal", function(f)
+            StyleQuestTracker(f, f and f.fdjShut)
+        end))
+    end
+    RequestRelayout() -- trackers drawn before we loaded
+end
+
+---------------------------------------------------------------------------
 -- Shift-left-click on ForeverDungeonJournal's secure boss buttons
 ---------------------------------------------------------------------------
 
@@ -676,7 +991,9 @@ end
 
 function M.Enable()
     local fdj = FDJ()
-    if not (fdj and type(fdj.UpdateRunTracker) == "function") then return end
+    if not fdj then return end
+    HookQuestTracker(fdj)
+    if type(fdj.UpdateRunTracker) ~= "function" then return end
     hooksecurefunc(fdj, "UpdateRunTracker", ns.Guard("dungeonJournal", Update))
     if type(fdj.TrackerLootToggle) == "function" then
         hooksecurefunc(fdj, "TrackerLootToggle", ns.Guard("dungeonJournal", Update))
@@ -686,4 +1003,5 @@ end
 
 ns.OnRefresh(function()
     DJ.Refresh()
+    if M.status == "active" then RequestRelayout() end
 end)

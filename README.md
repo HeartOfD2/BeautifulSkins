@@ -59,6 +59,7 @@ do not want.
   the **target list** under the arrow: places of the guide's step, tracked quests, GearQuest hunts, DungeonJournal,
   Blackthornes Tradeskills and BeautifulUnitscan, each with its distance. "Automatic" gives the lead back to the guide.
   Shift-left-click on the arrow goes round all of them; its tooltip names the next one.
+- **Forever Dungeon Journal:** a route you start there leads the arrow, and the journal's golden arrow stays hidden.
 - **Route:** planned by **ShortestPathForever** or **PathLab**, you choose which; without either the arrow points straight
   at the target. The other addons' own arrows stay hidden meanwhile and come back when you switch ours off.
 - **PathLab** next to it: the distance to the next corner on the arrow, and its line as dots on the world map or minimap.
@@ -96,6 +97,8 @@ is. It is off until you switch it on (options, `/boverlay on` or the last page o
   - **Window**: dark flat panels instead of metal edges and parchment, flat buttons, check boxes and scroll bars, light
     text, the accent instead of the classic gold. Item quality colours stay.
   - **Popups and toasts**: the upgrade bar at the character panel, "Hunt obtained" and the portrait guide's bubble.
+- **Forever Dungeon Journal** – the dungeon tracker and the quest tracker with the route's steps in a flat look, and a
+  raid symbol for every boss.
 - **SkillUp Forever** – the tracked reagents section in the Forever tracker column in the EllesmereUI quest tracker look.
 - **Whisper Messenger**
   - Its dark preset, flat frame and the EllesmereUI font.

@@ -20,6 +20,7 @@ ns.DEFAULTS = {
         gameMarker = true, -- the game's own marker in the world, invisible on Forever; only without Waypoint UI (GameMarker.lua)
         gameMarkerColor = "ACCENT", gameMarkerCustom = nil, gameMarkerScale = 1.0, -- ACCENT | GAME | CUSTOM
         transports = true, stepEndOnly = false, hideRxpArrow = true,
+        journal = true, -- Forever Dungeon Journal's route leads our arrow, its own goes invisible (Journal.lua)
         style = "CHEVRON", scale = 0.70, color = "ACCENT", customColor = nil, alpha = 1.0,
         showDistance = true, showETA = true, showName = true,
         measure = "AUTO", -- the word behind a distance: AUTO (by language: "m" in German, else "yd") | m | yd
@@ -41,6 +42,7 @@ ns.DEFAULTS = {
     -- optIn = the navigation was switched off for everyone once (OptIn below); setupSeen = the setup window was closed (Setup.lua)
     held = {}, -- [addon][key] = { was, set }: settings of other addons we changed (Held.lua)
     choices = {}, -- [character] = the target the player chose (Nav.lua)
+    journalReleased = {}, -- [character] = true: the player switched away from the journal's route (Journal.lua)
     quests = {}, -- [character] = the quest the player tracks (Sources.lua)
 }
 

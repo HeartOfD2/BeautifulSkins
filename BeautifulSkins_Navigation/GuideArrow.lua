@@ -189,9 +189,11 @@ function GuideArrow.Cover(shown)
     local now = GetTime()
     bareSince = not shown and (bareSince or now) or nil
     local cover = shown or now - bareSince < GIVE_BACK or now - (ns.loginTime or now) < START
-    if cover == covered then return end
-    covered = cover
-    GuideArrow.Sync()
+    if cover ~= covered then
+        covered = cover
+        GuideArrow.Sync()
+    end
+    return covered -- JournalArrow.lua hides its arrow by the same
 end
 
 -- "Reset to defaults" (before our SavedVariables are wiped), which also switches the navigation off; the next refresh syncs.

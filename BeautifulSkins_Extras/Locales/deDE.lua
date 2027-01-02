@@ -363,6 +363,8 @@ ns.locales.deDE = {
     ["Each boss has its own symbol: star, circle, diamond, triangle, moon, square, cross in tracker order. The skull stays with the rares. Change them with the gear in the tracker's header."] =
         "Jeder Boss hat sein eigenes Symbol: Stern, Kreis, Diamant, Dreieck, Mond, Quadrat, Kreuz in der Reihenfolge des Trackers. Der Totenkopf bleibt den Rares. Ändern über das Zahnrad oben im Tracker.",
     ["Reset all boss symbols"] = "Alle Boss-Symbole zurücksetzen",
+    ["Of the dungeon tracker and of the quest tracker with the route's steps."] =
+        "Für den Dungeon-Tracker und den Quest-Tracker mit den Schritten der Route.",
     ["No symbol"] = "Kein Symbol",
     ["Shift-left-click only targets this boss."] = "Shift-Linksklick wählt diesen Boss nur als Ziel.",
     ["No bosses in this tracker."] = "Keine Bosse in diesem Tracker.",

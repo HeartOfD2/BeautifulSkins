@@ -10,6 +10,8 @@ ns.locales.deDE = {
         "/bnav lock | unlock – Pfeil sperren oder entsperren",
     ["/bnav setup - skins only, or the navigation too"] = "/bnav setup – nur Skins oder auch die Navigation",
     ["/bnav target | auto - switch the arrow target"] = "/bnav target | auto – Ziel des Pfeils wechseln",
+    ["A route of Forever Dungeon Journal leads our arrow, step by step, and its golden arrow turns invisible. Its step list and its buttons stay. Off: the journal shows its own arrow again."] =
+        "Eine Route aus Forever Dungeon Journal führt unseren Pfeil Schritt für Schritt, und sein goldener Pfeil wird unsichtbar. Schrittliste und Knöpfe bleiben. Aus: Das Journal zeigt wieder seinen eigenen Pfeil.",
     ["Above the arrow"] = "Über dem Pfeil",
     ["Aim at the end of each walk only"] = "Nur das Ende jeder Laufstrecke ansteuern",
     ["Always"] = "Immer",
@@ -31,9 +33,11 @@ ns.locales.deDE = {
     ["By direction"] = "Nach Richtung",
     ["Chevron"] = "Chevron",
     ["Classic"] = "Klassisch",
+    ["Click: back to the Dungeon Journal route"] = "Klick: zurück zur Route des Dungeon Journals",
     ["Click: back to your target"] = "Klick: zurück zu deinem Ziel",
     ["Click: choose where the arrow leads"] = "Klick: wählen, wohin der Pfeil führt",
     ["Click: plan the way again"] = "Klick: Weg neu planen",
+    ["Click: the Dungeon Journal route"] = "Klick: Route des Dungeon Journals",
     ["Click: the guide's target"] = "Klick: Ziel des Guides",
     ["Colour"] = "Farbe",
     ["Compass & journey"] = "Kompass & Reise",
@@ -67,6 +71,7 @@ ns.locales.deDE = {
     ["Hide in combat"] = "Im Kampf ausblenden",
     ["Hide RestedXP's own arrow"] = "Eigenen Pfeil von RestedXP ausblenden",
     ["ARROWS OF OTHER ADDONS"] = "PFEILE ANDERER ADDONS",
+    ["Lead the Dungeon Journal route with our arrow"] = "Route des Dungeon Journals mit unserem Pfeil führen",
     ["Show the arrow of %s"] = "Pfeil von %s anzeigen",
     ["Counts while the navigation is off. Off only hides the arrow: the addon keeps working and gets its setting back when you switch this on again."] =
         "Gilt, solange die Navigation aus ist. „Aus“ blendet nur den Pfeil aus: Das Addon arbeitet weiter und bekommt seine Einstellung zurück, wenn du ihn hier wieder einschaltest.",
@@ -263,8 +268,8 @@ ns.locales.deDE = {
     ["Your addons, only prettier. Each one keeps its own arrow, and you choose which of them you see."] =
         "Deine Addons, nur schöner. Jedes behält seinen eigenen Pfeil, und du wählst aus, welche du siehst.",
     ["Your corpse"] = "Deine Leiche",
-    ["Your own choice leads first: a target from the list, a pin on the map or a journey started in the route addon. Then the step of the guide, then the quest you track."] =
-        "Deine eigene Wahl führt zuerst: ein Ziel aus der Liste, eine Markierung auf der Karte oder eine Reise, die du im Wegplaner startest. Danach kommt der Schritt des Guides, dann die verfolgte Quest.",
+    ["Your own choice leads first: a target from the list, a pin on the map or a journey started in the route addon. Then a running route of the Dungeon Journal, the step of the guide and the quest you track."] =
+        "Deine eigene Wahl führt zuerst: ein Ziel aus der Liste, eine Markierung auf der Karte oder eine Reise, die du im Wegplaner startest. Danach kommen eine laufende Route aus dem Dungeon Journal, der Schritt des Guides und die verfolgte Quest.",
     ["Your target"] = "Dein Ziel",
     ["Zeppelin"] = "Zeppelin",
 }
